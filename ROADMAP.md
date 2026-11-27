@@ -1,0 +1,109 @@
+# 🗺️ VortexDB 30-Day Master Roadmap
+
+This document outlines the daily milestones for the **30-Day VortexDB Engineering Challenge**. Each day delivers an atomic, well-tested, production-ready module.
+
+---
+
+### Phase 1: Storage Foundations, WAL & MemTable (Days 1–7)
+- [x] **Day 1: Project Scaffolding & 64-Byte Aligned Arena Allocator**
+  - Architecture blueprint, CMake / CI configuration, turnkey Windows harness.
+  - Zero-dependency `ArenaAllocator` with 64-byte cache-line alignment, chunk growth, and $O(1)$ reset.
+  - Comprehensive unit test suite (`test_arena.cpp`).
+- [ ] **Day 2: Cross-Platform Memory-Mapped File I/O (`MMapFile`)**
+  - Win32 `CreateFileMapping` / `MapViewOfFile` and POSIX `mmap` unified interface.
+  - Sequential read-ahead flags, dirty page flush controls, and pre-allocation padding.
+- [ ] **Day 3: Append-Only Write-Ahead-Log (WAL) with CRC32-C**
+  - Binary record framing: `[Length (4B) | CRC32C (4B) | RecordType (1B) | Payload (NB)]`.
+  - Crash-recovery log scanner with corrupted record truncation and integrity recovery.
+- [ ] **Day 4: Concurrent Lock-Free SkipList MemTable**
+  - Multi-level probabilistic skip-list optimized for concurrent readers and single-writer bump allocation.
+  - Custom key comparator supporting composite `(SeriesID, Timestamp)` keys.
+- [ ] **Day 5: MemTable Snapshotting & Flush Coordinator**
+  - Immutable MemTable freezing mechanism with non-blocking swap.
+  - Background thread queue for flushing active snapshots to persistent storage.
+- [ ] **Day 6: SSTable (Sorted String Table) Format v1**
+  - Binary block builder with restart-point prefix compression.
+  - Block footer format containing CRC32-C checksum and metadata indexes.
+- [ ] **Day 7: Two-Level Block Index & Bloom Filter Generator**
+  - MurmurHash3 / XXH3 bit-vector Bloom filter calculation.
+  - False positive rate optimization (target: $\le 1\%$) for $O(1)$ negative lookup pruning.
+
+---
+
+### Phase 2: Gorilla Compression & Compaction Engine (Days 8–14)
+- [ ] **Day 8: BitStream Writer/Reader & Gorilla Timestamp Compression**
+  - Bit-level I/O streams (`BitWriter`, `BitReader`).
+  - Gorilla delta-of-deltas variable-length integer encoding for monotonic timestamps.
+- [ ] **Day 9: Gorilla IEEE-754 XOR Floating-Point Value Compression**
+  - XOR floating-point delta encoding with leading/trailing zero bit-packing.
+  - Benchmark 90%+ telemetry compression on real-world metric streams.
+- [ ] **Day 10: SSTable Block Cache**
+  - High-performance thread-safe LRU / 2Q Block Cache with lock striping.
+  - Memory budget enforcement with cache-miss telemetry counters.
+- [ ] **Day 11: Multi-Way SSTable Merge Iterator**
+  - $k$-way min-heap merge iterator over active MemTable and immutable SSTables.
+  - Tombstone deletion filtering and duplicate key resolution.
+- [ ] **Day 12: Levelled Compaction Engine**
+  - Size-tiered and levelled compaction scheduler (L0 $\rightarrow$ L1 $\rightarrow$ L2).
+  - Background compaction thread with rate-limited disk I/O pacing.
+- [ ] **Day 13: Point Query & Range Scan Pipeline**
+  - Unified `Get(key)` and `Scan(start_key, end_key)` executor.
+  - Short-circuit retrieval order: MemTable $\rightarrow$ Immutable MemTable $\rightarrow$ Block Cache $\rightarrow$ SSTables.
+- [ ] **Day 14: Time-Series Rollup & Downsampling Aggregators**
+  - Tumbling and sliding window aggregators: `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `RATE`.
+  - Sub-second downsampling over millions of time-series datapoints.
+
+---
+
+### Phase 3: High-Dimensional Vector Search & SIMD (Days 15–21)
+- [ ] **Day 15: Vector Embedding Storage Format**
+  - Fixed-dimension float tensor structures (`VectorSpan`, `EmbeddingVector`).
+  - FP16 half-precision conversion routines for 50% RAM conservation.
+- [ ] **Day 16: SIMD-Accelerated Distance Metrics**
+  - AVX2 / SSE / NEON vectorized Euclidean ($L2$) distance.
+  - AVX2 Cosine Similarity and Dot-Product distance with fallback scalar kernels.
+- [ ] **Day 17: Product Quantization (PQ) & Scalar Quantization**
+  - 8-bit scalar quantization (`uint8_t` symmetric range scaling).
+  - Sub-vector centroid assignment for 4x-8x memory compression.
+- [ ] **Day 18: Inverted File Index (IVF-PQ)**
+  - Voronoi cell centroid clustering ($k$-means partitioner).
+  - Coarse quantizer search pruning 90%+ of the vector candidate space.
+- [ ] **Day 19: HNSW (Hierarchical Navigable Small World) Graph v1**
+  - Multi-layer proximity graph construction with probabilistic layer assignment.
+  - Heuristic edge selection maintaining small-world clustering coefficients.
+- [ ] **Day 20: HNSW Greedy Beam Search**
+  - Top-$k$ nearest neighbor query routing through multi-layer entry points.
+  - Recall@k benchmark suite testing against standard SIFT/GloVe datasets.
+- [ ] **Day 21: Hybrid Query Planner**
+  - Combined Time-Series window filter + Vector Similarity search.
+  - Example: *Find anomaly vector matching signature $V$ within timestamp window $[T_{start}, T_{end}]$*.
+
+---
+
+### Phase 4: ACID MVCC, Client Protocols, CLI & Release (Days 22–30)
+- [ ] **Day 22: ACID Transaction Manager (MVCC)**
+  - Multi-Version Concurrency Control with monotonically increasing sequence numbers.
+  - Snapshot isolation ensuring readers never block writers.
+- [ ] **Day 23: Vortex Wire Protocol (VWP)**
+  - Zero-copy binary serialization format for network and IPC packet exchanges.
+  - Header framing, magic numbers, payload compression, and request routing.
+- [ ] **Day 24: Embedded C API & Fluent C++20 Client Builder**
+  - Stable C ABI header (`vortexdb.h`) for foreign language integration.
+  - Modern C++20 fluent builder interface for idiomatic developer ergonomics.
+- [ ] **Day 25: Async TCP / IPC Server Daemon**
+  - High-throughput asynchronous event loop utilizing native Win32 IOCP / POSIX epoll.
+  - Connection pooling and thread-pool request distribution.
+- [ ] **Day 26: Interactive REPL CLI (`vortex-cli`)**
+  - Command-line interface with query execution, tabular formatting, and real-time statistics.
+  - Ingest mode for streaming CSV / JSON telemetry files.
+- [ ] **Day 27: Fault-Injection & Disaster Recovery Testing**
+  - Chaos fuzzer simulating sudden power loss, half-written WAL records, and corrupted SSTable blocks.
+  - Verification of automated log replay and data recovery.
+- [ ] **Day 28: 1,000,000 Writes/Sec Benchmark Suite**
+  - Multi-threaded stress harness measuring write throughput, p50/p95/p99 query latencies.
+  - Flamegraph profiling and memory leak verification (Valgrind / ASan).
+- [ ] **Day 29: Python C-FFI Bindings (`vortexdb-py`) & Documentation**
+  - Zero-dependency ctypes/C-FFI Python package.
+  - Comprehensive API reference manuals and example guides.
+- [ ] **Day 30: Production v1.0.0 Release**
+  - Tagged GitHub Release, pre-built binary distributions, and 30-day retrospective report.

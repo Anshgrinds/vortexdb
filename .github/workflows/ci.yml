@@ -1,0 +1,28 @@
+name: VortexDB CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        build_type: [Release, Debug]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Build All Targets
+        run: cmake --build build --config ${{ matrix.build_type }}
+
+      - name: Run Test Suite
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure

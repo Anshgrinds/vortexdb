@@ -1,0 +1,32 @@
+# Build artifacts
+build/
+bin/
+out/
+*.obj
+*.o
+*.exe
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.exp
+
+# Visual Studio / IDE
+.vs/
+*.sln
+*.vcxproj*
+.vscode/
+.idea/
+
+# CMake artifacts
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Data & Test files
+*.vdb
+*.wal
+*.sst
+*.log
+data/
