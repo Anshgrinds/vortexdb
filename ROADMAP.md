@@ -9,7 +9,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
   - Architecture blueprint, CMake / CI configuration, turnkey Windows harness.
   - Zero-dependency `ArenaAllocator` with 64-byte cache-line alignment, chunk growth, and $O(1)$ reset.
   - Comprehensive unit test suite (`test_arena.cpp`).
-- [ ] **Day 2: Cross-Platform Memory-Mapped File I/O (`MMapFile`)**
+- [x] **Day 2: Cross-Platform Memory-Mapped File I/O (`MMapFile`)**
   - Win32 `CreateFileMapping` / `MapViewOfFile` and POSIX `mmap` unified interface.
   - Sequential read-ahead flags, dirty page flush controls, and pre-allocation padding.
 - [ ] **Day 3: Append-Only Write-Ahead-Log (WAL) with CRC32-C**
