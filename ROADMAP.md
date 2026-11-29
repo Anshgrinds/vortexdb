@@ -12,9 +12,13 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 2: Cross-Platform Memory-Mapped File I/O (`MMapFile`)**
   - Win32 `CreateFileMapping` / `MapViewOfFile` and POSIX `mmap` unified interface.
   - Sequential read-ahead flags, dirty page flush controls, and pre-allocation padding.
-- [ ] **Day 3: Append-Only Write-Ahead-Log (WAL) with CRC32-C**
+- [x] **Day 3: Append-Only Write-Ahead-Log (WAL) with CRC32-C**
   - Binary record framing: `[Length (4B) | CRC32C (4B) | RecordType (1B) | Payload (NB)]`.
-  - Crash-recovery log scanner with corrupted record truncation and integrity recovery.
+  - Castagnoli CRC32-C with 8-slice table engine and masking/unmasking bit-swizzling.
+  - Buffered sequential `WalWriter` with synchronous hardware disk flushing (`FlushFileBuffers` / `fsync`).
+  - Crash-recovery `WalReader` scanner with torn-write detection, checksum verification, and tail truncation recovery.
+  - Key-value time-series entry serialization (`WalEntry`).
+  - Comprehensive unit test suite (`tests/test_wal.cpp`) verifying normal writes, torn headers, torn payloads, and bitflip repairs.
 - [ ] **Day 4: Concurrent Lock-Free SkipList MemTable**
   - Multi-level probabilistic skip-list optimized for concurrent readers and single-writer bump allocation.
   - Custom key comparator supporting composite `(SeriesID, Timestamp)` keys.

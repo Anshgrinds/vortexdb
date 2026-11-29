@@ -52,3 +52,36 @@ Daily verified log of engineering commits, technical milestones, and test output
 - **Artifacts:**
   - Files created/updated: 6 (`mmap.hpp`, `mmap.cpp`, `test_mmap.cpp`, `vortex.hpp`, `CMakeLists.txt`, `build.bat`)
   - Total Lines of Code: ~1,400+ lines
+
+
+---
+
+### 🟢 Day 3: 2026-11-29 — Append-Only Write-Ahead-Log (WAL) with CRC32-C & Crash Recovery
+- **Status:** Completed ✅
+- **Milestone:** Append-Only Write-Ahead-Log (WAL) with CRC32-C & Tail-Truncation Crash Recovery.
+- **Architectural Deliverables:**
+  - Implemented high-performance Castagnoli CRC32-C engine (`include/vortex/crc32c.hpp`, `src/crc32c.cpp`) using the reflected polynomial `0x82F63B78` with a precomputed 8-slice (Slicing-by-8) algorithm processing 8 bytes per iteration for multi-GB/s checksumming throughput.
+  - Added LevelDB/RocksDB-compatible bit-swizzled CRC masking (`mask()`) and unmasking (`unmask()`) to prevent stored checksum collisions.
+  - Implemented exact 9-byte binary record framing (`WalRecordHeader` packed to 9 bytes):
+    `[Length (4B) | CRC32C (4B) | RecordType (1B) | Payload (NB)]`.
+  - Designed `WalRecordType` enum (`Zero`, `Put`, `Delete`, `Batch`, `Checkpoint`, `Custom`).
+  - Implemented high-level time-series key-value serialization structure (`WalEntry`) with variable-length key/value packing and 64-bit nanosecond timestamp framing.
+  - Implemented thread-safe `WalWriter` with configurable in-memory user-space buffer (default 64 KB), synchronous flush (`flush()`), and hardware-enforced disk durability (`sync()` via Win32 `FlushFileBuffers` / POSIX `fdatasync`).
+  - Implemented `WalReader` crash-recovery scanner with configurable recovery modes:
+    - `FailOnCorruption`: Immediately aborts and returns `Status::Corruption`.
+    - `TruncateCorrupted`: Detects torn writes from sudden power failure (partial 9-byte header, incomplete payload, or corrupted CRC32-C) and automatically truncates the physical log at the last known valid offset (`last_valid_offset`), restoring full log consistency with zero data corruption.
+    - `SkipCorrupted`: Skips corrupt byte sequences and continues scanning.
+  - Implemented `WalRecoveryReport` tracking valid records read, corrupted records repaired, last valid byte offset, and truncated byte count.
+  - Updated CMake build system (`CMakeLists.txt`), umbrella header (`vortex.hpp`), and Windows build harness (`build.bat`) to version `0.3.0`.
+- **Test Suite Verification (`tests/test_wal.cpp`):**
+  - `test_crc32c_accuracy`: Validates Castagnoli polynomial against standard test vectors (`"123456789"` -> `0xE3069283`, known phrases, streaming chunks, and masking roundtrip).
+  - `test_wal_basic_append_and_read`: Validates sequential appends across multiple record types, linear log offsets, and binary payload retrieval.
+  - `test_wal_structured_entry`: Validates time-series `WalEntry` serialization and deserialization (Put, Delete tombstone, timestamps).
+  - `test_wal_buffering_and_sync`: Validates high-volume buffered writing (500 records) through buffer flushes and physical disk syncs.
+  - `test_wal_crash_recovery_torn_header`: Simulates torn header crash (4 trailing garbage bytes); verifies `FailOnCorruption` detection and `TruncateCorrupted` atomic tail truncation.
+  - `test_wal_crash_recovery_torn_payload`: Simulates premature EOF crash during payload write (header claims 100 bytes, only 20 bytes written); verifies automatic repair and truncation.
+  - `test_wal_crash_recovery_bitflip_checksum`: Simulates physical disk sector bitflip corruption; validates CRC32-C error detection and recovery.
+  - `test_wal_append_to_existing`: Validates reopening an existing log file with `append_existing = true` and preserving contiguous record numbering.
+- **Artifacts:**
+  - Files created/updated: 7 (`crc32c.hpp`, `crc32c.cpp`, `wal.hpp`, `wal.cpp`, `test_wal.cpp`, `vortex.hpp`, `CMakeLists.txt`, `build.bat`, `ROADMAP.md`, `CHALLENGE_LOG.md`)
+  - Total Lines of Code: ~2,200+ lines
