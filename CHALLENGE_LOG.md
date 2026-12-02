@@ -85,3 +85,37 @@ Daily verified log of engineering commits, technical milestones, and test output
 - **Artifacts:**
   - Files created/updated: 7 (`crc32c.hpp`, `crc32c.cpp`, `wal.hpp`, `wal.cpp`, `test_wal.cpp`, `vortex.hpp`, `CMakeLists.txt`, `build.bat`, `ROADMAP.md`, `CHALLENGE_LOG.md`)
   - Total Lines of Code: ~2,200+ lines
+
+
+---
+
+### 🟢 Day 4: 2026-12-02 — Concurrent Lock-Free SkipList MemTable
+- **Status:** Completed ✅
+- **Milestone:** Arena-Backed Lock-Free Reader SkipList MemTable with Composite Time-Series Keys.
+- **Architectural Deliverables:**
+  - Implemented `SkipListMemTable` (`include/vortex/memtable.hpp`, `src/memtable.cpp`) backed by `ArenaAllocator` for zero-fragmentation bump allocation.
+  - Designed `MemTableKey` composite key `(series_id, timestamp, sequence)` with ascending series/timestamp and descending sequence ordering so point lookups hit the newest version first.
+  - Implemented acquire/release atomic forward pointers (`std::atomic<Node*>`) supporting lock-free concurrent readers alongside single-writer bump allocation.
+  - Added tombstone deletion support (`EntryType::Delete`), sequence range tracking (`min_sequence`, `max_sequence`), and ordered `SkipListMemTable::Iterator` (`seek_to_first`, `seek`, `next`).
+- **Test Suite (`tests/test_memtable.cpp`):**
+  - `test_memtable_basic_crud`
+  - `test_memtable_versioning_and_tombstones`
+  - `test_memtable_ordered_iterator`
+  - `test_memtable_concurrent_readers_single_writer`
+
+---
+
+### 🟢 Day 5: 2026-12-02 — MemTable Snapshotting & Flush Coordinator
+- **Status:** Completed ✅
+- **Milestone:** Non-Blocking MemTable Freezing & Background Flush Worker Queue.
+- **Architectural Deliverables:**
+  - Implemented `MemTableSnapshot` and `FlushCoordinator` (`include/vortex/flush_coordinator.hpp`, `src/flush_coordinator.cpp`).
+  - Added non-blocking active MemTable swap (`freeze_active()`) and automatic memory-threshold freezing (`max_memtable_bytes`).
+  - Implemented dedicated background worker thread with `std::condition_variable` queue scheduling, queue backpressure (`max_immutable_queue`), and graceful `shutdown()`.
+  - Added unified `get()` short-circuiting across the active MemTable and pending immutable snapshots (newest to oldest), plus `wait_for_flush()` and `FlushStats` telemetry.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, and `build.bat` to version `0.5.0`.
+- **Test Suite (`tests/test_flush_coordinator.cpp`):**
+  - `test_manual_freeze_and_background_flush`
+  - `test_auto_freeze_on_memory_threshold`
+  - `test_tombstone_and_read_across_snapshots`
+  - `test_flush_error_propagation`

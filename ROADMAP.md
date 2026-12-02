@@ -19,12 +19,12 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
   - Crash-recovery `WalReader` scanner with torn-write detection, checksum verification, and tail truncation recovery.
   - Key-value time-series entry serialization (`WalEntry`).
   - Comprehensive unit test suite (`tests/test_wal.cpp`) verifying normal writes, torn headers, torn payloads, and bitflip repairs.
-- [ ] **Day 4: Concurrent Lock-Free SkipList MemTable**
-  - Multi-level probabilistic skip-list optimized for concurrent readers and single-writer bump allocation.
-  - Custom key comparator supporting composite `(SeriesID, Timestamp)` keys.
-- [ ] **Day 5: MemTable Snapshotting & Flush Coordinator**
-  - Immutable MemTable freezing mechanism with non-blocking swap.
-  - Background thread queue for flushing active snapshots to persistent storage.
+- [x] **Day 4: Concurrent Lock-Free SkipList MemTable**
+  - Multi-level probabilistic skip-list optimized for concurrent readers and single-writer bump allocation (`SkipListMemTable`).
+  - Custom key comparator supporting composite `(SeriesID, Timestamp, Sequence)` keys with newest-version-first ordering, tombstones, and ordered `Iterator`.
+- [x] **Day 5: MemTable Snapshotting & Flush Coordinator**
+  - Immutable MemTable freezing mechanism with non-blocking swap (`FlushCoordinator::freeze_active`).
+  - Background thread queue (`std::thread` + condition-variable backpressure) for flushing active snapshots to persistent storage.
 - [ ] **Day 6: SSTable (Sorted String Table) Format v1**
   - Binary block builder with restart-point prefix compression.
   - Block footer format containing CRC32-C checksum and metadata indexes.

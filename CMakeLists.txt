@@ -1,9 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.3.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(Threads REQUIRED)
 
 # Core Library
 add_library(vortexdb
@@ -11,7 +13,11 @@ add_library(vortexdb
     src/mmap.cpp
     src/crc32c.cpp
     src/wal.cpp
+    src/memtable.cpp
+    src/flush_coordinator.cpp
 )
+
+target_link_libraries(vortexdb PUBLIC Threads::Threads)
 
 target_include_directories(vortexdb PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -56,3 +62,23 @@ else()
     target_compile_options(test_wal PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME WALTest COMMAND test_wal)
+
+# 4. SkipList MemTable Test (Day 4)
+add_executable(test_memtable tests/test_memtable.cpp)
+target_link_libraries(test_memtable PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_memtable PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_memtable PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME MemTableTest COMMAND test_memtable)
+
+# 5. Flush Coordinator Test (Day 5)
+add_executable(test_flush_coordinator tests/test_flush_coordinator.cpp)
+target_link_libraries(test_flush_coordinator PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_flush_coordinator PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_flush_coordinator PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME FlushCoordinatorTest COMMAND test_flush_coordinator)

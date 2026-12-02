@@ -26,7 +26,7 @@ if not exist "bin" mkdir "bin"
 
 echo [INFO] Compiling test_arena (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp tests\test_arena.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp tests\test_arena.cpp ^
     /Fe:bin\test_arena.exe /Fo:bin\ >nul 2>&1
 
 if %ERRORLEVEL% NEQ 0 (
@@ -41,7 +41,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_mmap (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp tests\test_mmap.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp tests\test_mmap.cpp ^
     /Fe:bin\test_mmap.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -51,7 +51,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_wal (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp tests\test_wal.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp tests\test_wal.cpp ^
     /Fe:bin\test_wal.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -59,27 +59,61 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_memtable (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp tests\test_memtable.cpp ^
+    /Fe:bin\test_memtable.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_memtable compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [INFO] Compiling test_flush_coordinator (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp tests\test_flush_coordinator.cpp ^
+    /Fe:bin\test_flush_coordinator.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_flush_coordinator compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/3] Arena Allocator Test:
+echo [TEST 1/5] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/3] Memory-Mapped File Test:
+echo [TEST 2/5] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/3] WAL & CRC32-C Test:
+echo [TEST 3/5] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 4/5] SkipList MemTable Test:
+bin\test_memtable.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_memtable execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 5/5] Flush Coordinator Test:
+bin\test_flush_coordinator.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
