@@ -119,3 +119,21 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_auto_freeze_on_memory_threshold`
   - `test_tombstone_and_read_across_snapshots`
   - `test_flush_error_propagation`
+
+---
+
+### 🟢 Day 6: 2026-12-05 — SSTable (Sorted String Table) Format v1
+- **Status:** Completed ✅
+- **Milestone:** Prefix-Compressed Block Format, Meta-Index/Index Blocks, CRC32-C Block Trailers & Memory-Mapped Reader.
+- **Architectural Deliverables:**
+  - Implemented `BlockBuilder` and `BlockReader` (`include/vortex/sstable.hpp`, `src/sstable.cpp`) with restart-point prefix compression (`shared_bytes`, `unshared_bytes`, `value_length`, `entry_type`) and binary-search restart seeking.
+  - Implemented `encode_memtable_key` / `decode_memtable_key` using 24-byte big-endian `(series_id, timestamp, ~sequence)` encoding so lexicographical byte order matches `MemTableKey::compare` (newest version first).
+  - Implemented `SSTableBuilder` supporting sequential sorted writes, `write_from_memtable(const SkipListMemTable&)`, 5-byte CRC32-C block trailers, Meta-Index property block, Index block, and a 48-byte CRC32-C protected footer (`"VTXSST01"`).
+  - Implemented zero-copy `SSTableReader` backed by `MMapFile` with full checksum verification, two-level `Iterator`, and point lookups (`get`, `get_raw`).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, and `build.bat` to version `0.6.0`.
+- **Test Suite (`tests/test_sstable.cpp`):**
+  - `test_block_builder_and_prefix_compression`
+  - `test_sstable_write_read_and_point_lookup`
+  - `test_sstable_memtable_flush_and_tombstones`
+  - `test_sstable_corruption_detection`
+  - `test_sstable_empty_table`

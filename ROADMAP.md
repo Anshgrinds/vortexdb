@@ -25,7 +25,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 5: MemTable Snapshotting & Flush Coordinator**
   - Immutable MemTable freezing mechanism with non-blocking swap (`FlushCoordinator::freeze_active`).
   - Background thread queue (`std::thread` + condition-variable backpressure) for flushing active snapshots to persistent storage.
-- [ ] **Day 6: SSTable (Sorted String Table) Format v1**
+- [x] **Day 6: SSTable (Sorted String Table) Format v1**
   - Binary block builder with restart-point prefix compression.
   - Block footer format containing CRC32-C checksum and metadata indexes.
 - [ ] **Day 7: Two-Level Block Index & Bloom Filter Generator**

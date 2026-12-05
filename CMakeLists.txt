@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.5.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.6.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,7 @@ add_library(vortexdb
     src/wal.cpp
     src/memtable.cpp
     src/flush_coordinator.cpp
+    src/sstable.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -82,3 +83,13 @@ else()
     target_compile_options(test_flush_coordinator PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME FlushCoordinatorTest COMMAND test_flush_coordinator)
+
+# 6. SSTable v1 Test (Day 6)
+add_executable(test_sstable tests/test_sstable.cpp)
+target_link_libraries(test_sstable PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_sstable PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_sstable PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME SSTableTest COMMAND test_sstable)
