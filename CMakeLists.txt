@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.6.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.7.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,7 @@ add_library(vortexdb
     src/wal.cpp
     src/memtable.cpp
     src/flush_coordinator.cpp
+    src/bloom_filter.cpp
     src/sstable.cpp
 )
 
@@ -93,3 +94,13 @@ else()
     target_compile_options(test_sstable PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME SSTableTest COMMAND test_sstable)
+
+# 7. Bloom Filter & Two-Level Block Index Test (Day 7)
+add_executable(test_bloom_and_two_level_index tests/test_bloom_and_two_level_index.cpp)
+target_link_libraries(test_bloom_and_two_level_index PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_bloom_and_two_level_index PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_bloom_and_two_level_index PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME BloomAndTwoLevelIndexTest COMMAND test_bloom_and_two_level_index)

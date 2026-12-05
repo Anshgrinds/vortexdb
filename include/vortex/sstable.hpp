@@ -1,8 +1,10 @@
 #pragma once
 
 #include "types.hpp"
+#include "bloom_filter.hpp"
 #include "memtable.hpp"
 #include "mmap.hpp"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -46,6 +48,10 @@ struct BlockHandle {
 struct SSTableOptions {
     size_t block_size{4096};               ///< Target uncompressed data block size (bytes).
     size_t block_restart_interval{16};     ///< Number of keys between prefix-compression restart points.
+    size_t index_block_size{4096};         ///< Target size for Level-2 index partition blocks.
+    bool enable_two_level_index{true};     ///< Use two-level partitioned block index.
+    bool enable_bloom_filter{true};        ///< Generate MurmurHash3 Bloom filter for O(1) negative pruning.
+    double bloom_false_positive_rate{BloomFilter::kDefaultFalsePositiveRate};
     bool verify_checksums_on_read{true};   ///< Verify CRC32-C trailer on every block read.
 };
 
@@ -55,10 +61,13 @@ struct SSTableOptions {
 struct SSTableMetadata {
     uint64_t entry_count{0};
     uint64_t data_block_count{0};
+    uint64_t index_partition_count{0};
     uint64_t min_sequence{0};
     uint64_t max_sequence{0};
     uint64_t raw_key_bytes{0};
     uint64_t raw_value_bytes{0};
+    uint64_t bloom_filter_bytes{0};
+    uint8_t bloom_filter_probes{0};
     uint64_t file_size{0};
     uint32_t format_version{SSTABLE_FORMAT_VERSION};
 };
@@ -227,6 +236,7 @@ public:
 
 private:
     Status flush_data_block();
+    Status flush_index_partition();
     Status write_raw_block(std::string_view block_bytes, CompressionType compression,
                            BlockHandle& out_handle);
 
@@ -236,9 +246,13 @@ private:
 
     BlockBuilder data_block_;
     BlockBuilder index_block_;
+    BlockBuilder top_level_index_block_;
     BlockBuilder meta_index_block_;
 
     std::string last_key_;
+    std::string last_index_key_;
+    std::string last_bloom_key_;
+    std::vector<std::string> bloom_keys_;
     bool has_last_key_{false};
 
     uint64_t offset_{0};
@@ -291,11 +305,17 @@ public:
         [[nodiscard]] EntryType entry_type() const noexcept { return data_iter_.entry_type(); }
 
     private:
+        void init_sub_index_block() noexcept;
         void init_data_block() noexcept;
         void skip_empty_data_blocks_forward() noexcept;
 
         const SSTableReader* reader_;
-        BlockReader::Iterator index_iter_;
+        BlockReader::Iterator top_index_iter_;
+        BlockReader current_sub_index_block_;
+        BlockReader::Iterator sub_index_iter_;
+        BlockHandle current_sub_index_handle_{};
+        bool has_current_sub_index_handle_{false};
+
         BlockReader current_data_block_;
         BlockReader::Iterator data_iter_;
         BlockHandle current_handle_{};
@@ -324,17 +344,26 @@ public:
     [[nodiscard]] const SSTableMetadata& metadata() const noexcept { return meta_; }
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return file_.path(); }
     [[nodiscard]] uint64_t file_size() const noexcept { return file_.size(); }
+    [[nodiscard]] bool has_bloom_filter() const noexcept { return !bloom_filter_.empty(); }
+    [[nodiscard]] bool has_two_level_index() const noexcept { return two_level_index_; }
+    [[nodiscard]] uint64_t bloom_pruned_lookups() const noexcept {
+        return bloom_pruned_lookups_.load(std::memory_order_relaxed);
+    }
 
 private:
     SSTableReader(MMapFile&& file, SSTableOptions options) noexcept;
 
     Status load_and_verify();
+    Status read_raw_payload(const BlockHandle& handle, std::string_view& out_payload) const;
     Status read_block(const BlockHandle& handle, BlockReader& out_block) const;
 
     MMapFile file_;
     SSTableOptions options_;
     BlockReader index_block_;
     BlockReader meta_index_block_;
+    BloomFilter bloom_filter_;
+    bool two_level_index_{false};
+    mutable std::atomic<uint64_t> bloom_pruned_lookups_{0};
     SSTableMetadata meta_{};
 };
 

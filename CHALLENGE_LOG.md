@@ -137,3 +137,20 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_sstable_memtable_flush_and_tombstones`
   - `test_sstable_corruption_detection`
   - `test_sstable_empty_table`
+
+---
+
+### 🟢 Day 7: 2026-12-05 — Two-Level Block Index & Bloom Filter Generator
+- **Status:** Completed ✅
+- **Milestone:** MurmurHash3-x64-128 Bloom Filter ($\le 1\%$ FPR) & Partitioned Two-Level SSTable Block Index.
+- **Architectural Deliverables:**
+  - Implemented `BloomFilter` (`include/vortex/bloom_filter.hpp`, `src/bloom_filter.cpp`) using MurmurHash3-x64-128 with Kirsch-Mitzenmacher double hashing, automatic optimal bit-per-key / probe calculation for target FPR $\le 1\%$, and serialization/validation.
+  - Integrated Bloom filter generation (`vortex.filter.bloom`) and $O(1)$ negative lookup pruning (`bloom_pruned_lookups()`) into `SSTableBuilder` and `SSTableReader` using 16-byte `(series_id, timestamp)` lookup prefixes.
+  - Implemented Two-Level Block Index partitioning (`index_block_size`, `top_level_index_block_`, Level-2 index partition blocks) with seamless `SSTableReader::Iterator` traversal and `seek()` across index partitions.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, and `build.bat` to version `0.7.0`.
+- **Test Suite (`tests/test_bloom_and_two_level_index.cpp`):**
+  - `test_murmurhash3_determinism_and_lengths`
+  - `test_bloom_filter_false_positive_rate`
+  - `test_bloom_filter_serialization_and_corruption`
+  - `test_sstable_two_level_index_and_bloom_pruning`
+

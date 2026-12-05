@@ -419,7 +419,8 @@ SSTableBuilder::SSTableBuilder(std::filesystem::path path, SSTableOptions option
     : path_(std::move(path)),
       options_(options),
       data_block_(options.block_restart_interval),
-      index_block_(1), // Index block uses restart interval 1 for fast binary seek
+      index_block_(1),           // Index block uses restart interval 1 for fast binary seek
+      top_level_index_block_(1), // Top-level index partition directory
       meta_index_block_(1) {}
 
 SSTableBuilder::~SSTableBuilder() {
@@ -462,6 +463,14 @@ Status SSTableBuilder::add(std::string_view key, std::string_view value, EntryTy
     data_block_.add(key, value, type);
     last_key_.assign(key.data(), key.size());
     has_last_key_ = true;
+
+    if (options_.enable_bloom_filter) {
+        const std::string_view lookup_key = BloomFilter::extract_lookup_key(key);
+        if (bloom_keys_.empty() || lookup_key != last_bloom_key_) {
+            bloom_keys_.emplace_back(lookup_key);
+            last_bloom_key_.assign(lookup_key.data(), lookup_key.size());
+        }
+    }
 
     meta_.entry_count++;
     meta_.raw_key_bytes += key.size();
@@ -524,6 +533,26 @@ Status SSTableBuilder::write_raw_block(std::string_view block_bytes, Compression
     return Status::OK();
 }
 
+Status SSTableBuilder::flush_index_partition() {
+    if (index_block_.empty()) {
+        return Status::OK();
+    }
+    const std::string_view raw = index_block_.finish();
+    BlockHandle part_handle;
+    Status s = write_raw_block(raw, CompressionType::None, part_handle);
+    if (!s.ok()) {
+        return s;
+    }
+
+    std::string encoded_handle;
+    part_handle.encode_to(encoded_handle);
+    top_level_index_block_.add(last_index_key_, encoded_handle, EntryType::Put);
+    meta_.index_partition_count++;
+
+    index_block_.reset();
+    return Status::OK();
+}
+
 Status SSTableBuilder::flush_data_block() {
     if (data_block_.empty()) {
         return Status::OK();
@@ -538,9 +567,15 @@ Status SSTableBuilder::flush_data_block() {
     std::string encoded_handle;
     handle.encode_to(encoded_handle);
     index_block_.add(last_key_, encoded_handle, EntryType::Put);
+    last_index_key_ = last_key_;
     meta_.data_block_count++;
 
     data_block_.reset();
+
+    if (options_.enable_two_level_index &&
+        index_block_.current_size_estimate() >= options_.index_block_size) {
+        return flush_index_partition();
+    }
     return Status::OK();
 }
 
@@ -555,6 +590,30 @@ Status SSTableBuilder::finish() {
     status_ = flush_data_block();
     if (!status_.ok()) return status_;
 
+    BlockHandle bloom_handle{};
+    bool has_bloom = false;
+    if (options_.enable_bloom_filter) {
+        BloomFilter filter;
+        filter.build(bloom_keys_, options_.bloom_false_positive_rate);
+        status_ = write_raw_block(filter.serialized(), CompressionType::None, bloom_handle);
+        if (!status_.ok()) return status_;
+        meta_.bloom_filter_bytes = filter.serialized().size();
+        meta_.bloom_filter_probes = filter.num_probes();
+        has_bloom = true;
+    }
+
+    BlockHandle index_handle{};
+    if (options_.enable_two_level_index) {
+        status_ = flush_index_partition();
+        if (!status_.ok()) return status_;
+        status_ = write_raw_block(top_level_index_block_.finish(), CompressionType::None,
+                                  index_handle);
+        if (!status_.ok()) return status_;
+    } else {
+        status_ = write_raw_block(index_block_.finish(), CompressionType::None, index_handle);
+        if (!status_.ok()) return status_;
+    }
+
     const uint64_t now_ns = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::system_clock::now().time_since_epoch())
@@ -566,10 +625,19 @@ Status SSTableBuilder::finish() {
         meta_index_block_.add(k, val, EntryType::Put);
     };
 
-    // Keys added in strict lexicographical order
+    // Keys added in strict ASCII lexicographical order
+    add_meta_u64("vortex.bloom_filter_bytes", meta_.bloom_filter_bytes);
+    add_meta_u64("vortex.bloom_filter_probes", meta_.bloom_filter_probes);
     add_meta_u64("vortex.created_at_ns", now_ns);
     add_meta_u64("vortex.data_block_count", meta_.data_block_count);
     add_meta_u64("vortex.entry_count", meta_.entry_count);
+    if (has_bloom) {
+        std::string encoded_bloom;
+        bloom_handle.encode_to(encoded_bloom);
+        meta_index_block_.add("vortex.filter.bloom", encoded_bloom, EntryType::Put);
+    }
+    add_meta_u64("vortex.index.two_level", options_.enable_two_level_index ? 1ULL : 0ULL);
+    add_meta_u64("vortex.index_partition_count", meta_.index_partition_count);
     add_meta_u64("vortex.max_sequence", meta_.max_sequence);
     add_meta_u64("vortex.min_sequence", meta_.min_sequence);
     add_meta_u64("vortex.raw_key_bytes", meta_.raw_key_bytes);
@@ -577,10 +645,6 @@ Status SSTableBuilder::finish() {
 
     BlockHandle meta_handle;
     status_ = write_raw_block(meta_index_block_.finish(), CompressionType::None, meta_handle);
-    if (!status_.ok()) return status_;
-
-    BlockHandle index_handle;
-    status_ = write_raw_block(index_block_.finish(), CompressionType::None, index_handle);
     if (!status_.ok()) return status_;
 
     // Encode fixed 48-byte footer
@@ -647,7 +711,8 @@ Status SSTableReader::open(const std::filesystem::path& path,
     return Status::OK();
 }
 
-Status SSTableReader::read_block(const BlockHandle& handle, BlockReader& out_block) const {
+Status SSTableReader::read_raw_payload(const BlockHandle& handle,
+                                       std::string_view& out_payload) const {
     if (file_.size() < SSTABLE_FOOTER_SIZE) {
         return Status::Corruption("SSTable file smaller than footer");
     }
@@ -674,7 +739,17 @@ Status SSTableReader::read_block(const BlockHandle& handle, BlockReader& out_blo
         }
     }
 
-    return out_block.init(std::string_view(block_ptr, static_cast<size_t>(handle.size)));
+    out_payload = std::string_view(block_ptr, static_cast<size_t>(handle.size));
+    return Status::OK();
+}
+
+Status SSTableReader::read_block(const BlockHandle& handle, BlockReader& out_block) const {
+    std::string_view payload;
+    Status s = read_raw_payload(handle, payload);
+    if (!s.ok()) {
+        return s;
+    }
+    return out_block.init(payload);
 }
 
 Status SSTableReader::load_and_verify() {
@@ -714,15 +789,28 @@ Status SSTableReader::load_and_verify() {
     meta_.file_size = file_.size();
     meta_.format_version = version;
 
+    BlockHandle bloom_handle{};
+    bool has_bloom_handle = false;
+
     auto meta_it = meta_index_block_.new_iterator();
     meta_it.seek_to_first();
     while (meta_it.valid()) {
         const std::string_view k = meta_it.key();
         const std::string_view v = meta_it.value();
-        if (v.size() == 8) {
+        if (k == "vortex.filter.bloom") {
+            std::string_view handle_view = v;
+            s = BlockHandle::decode_from(handle_view, bloom_handle);
+            if (!s.ok()) return s;
+            has_bloom_handle = true;
+        } else if (v.size() == 8) {
             const uint64_t val = get_fixed64_le(v.data());
             if (k == "vortex.entry_count") meta_.entry_count = val;
             else if (k == "vortex.data_block_count") meta_.data_block_count = val;
+            else if (k == "vortex.index_partition_count") meta_.index_partition_count = val;
+            else if (k == "vortex.bloom_filter_bytes") meta_.bloom_filter_bytes = val;
+            else if (k == "vortex.bloom_filter_probes") {
+                meta_.bloom_filter_probes = static_cast<uint8_t>(val);
+            } else if (k == "vortex.index.two_level") two_level_index_ = (val != 0);
             else if (k == "vortex.min_sequence") meta_.min_sequence = val;
             else if (k == "vortex.max_sequence") meta_.max_sequence = val;
             else if (k == "vortex.raw_key_bytes") meta_.raw_key_bytes = val;
@@ -730,7 +818,19 @@ Status SSTableReader::load_and_verify() {
         }
         meta_it.next();
     }
-    return meta_it.status();
+    if (!meta_it.status().ok()) {
+        return meta_it.status();
+    }
+
+    if (has_bloom_handle) {
+        std::string_view bloom_payload;
+        s = read_raw_payload(bloom_handle, bloom_payload);
+        if (!s.ok()) return s;
+        s = bloom_filter_.load(bloom_payload);
+        if (!s.ok()) return s;
+    }
+
+    return Status::OK();
 }
 
 // -----------------------------------------------------------------------------
@@ -739,16 +839,55 @@ Status SSTableReader::load_and_verify() {
 
 SSTableReader::Iterator::Iterator(const SSTableReader* reader) noexcept
     : reader_(reader),
-      index_iter_(reader ? reader->index_block_.new_iterator() : BlockReader::Iterator()) {}
+      top_index_iter_(reader ? reader->index_block_.new_iterator() : BlockReader::Iterator()) {}
+
+void SSTableReader::Iterator::init_sub_index_block() noexcept {
+    if (!reader_ || !reader_->two_level_index_) {
+        return;
+    }
+    if (!top_index_iter_.valid()) {
+        sub_index_iter_ = BlockReader::Iterator();
+        has_current_sub_index_handle_ = false;
+        return;
+    }
+
+    std::string_view handle_bytes = top_index_iter_.value();
+    BlockHandle handle;
+    Status s = BlockHandle::decode_from(handle_bytes, handle);
+    if (!s.ok()) {
+        status_ = s;
+        sub_index_iter_ = BlockReader::Iterator();
+        return;
+    }
+
+    if (has_current_sub_index_handle_ && handle.offset == current_sub_index_handle_.offset &&
+        handle.size == current_sub_index_handle_.size) {
+        return;
+    }
+
+    s = reader_->read_block(handle, current_sub_index_block_);
+    if (!s.ok()) {
+        status_ = s;
+        sub_index_iter_ = BlockReader::Iterator();
+        return;
+    }
+
+    current_sub_index_handle_ = handle;
+    has_current_sub_index_handle_ = true;
+    sub_index_iter_ = current_sub_index_block_.new_iterator();
+}
 
 void SSTableReader::Iterator::init_data_block() noexcept {
-    if (!index_iter_.valid()) {
+    const BlockReader::Iterator& active_idx =
+        (reader_ && reader_->two_level_index_) ? sub_index_iter_ : top_index_iter_;
+
+    if (!active_idx.valid()) {
         data_iter_ = BlockReader::Iterator();
         has_current_handle_ = false;
         return;
     }
 
-    std::string_view handle_bytes = index_iter_.value();
+    std::string_view handle_bytes = active_idx.value();
     BlockHandle handle;
     Status s = BlockHandle::decode_from(handle_bytes, handle);
     if (!s.ok()) {
@@ -776,27 +915,58 @@ void SSTableReader::Iterator::init_data_block() noexcept {
 
 void SSTableReader::Iterator::skip_empty_data_blocks_forward() noexcept {
     while (!data_iter_.valid()) {
-        if (!index_iter_.valid()) {
-            return;
+        if (reader_ && reader_->two_level_index_) {
+            if (sub_index_iter_.valid()) {
+                sub_index_iter_.next();
+            }
+            while (!sub_index_iter_.valid()) {
+                if (!top_index_iter_.valid()) {
+                    data_iter_ = BlockReader::Iterator();
+                    return;
+                }
+                top_index_iter_.next();
+                if (!top_index_iter_.valid()) {
+                    data_iter_ = BlockReader::Iterator();
+                    return;
+                }
+                init_sub_index_block();
+                if (!status_.ok()) return;
+                sub_index_iter_.seek_to_first();
+            }
+            init_data_block();
+            if (!status_.ok()) return;
+            data_iter_.seek_to_first();
+        } else {
+            if (!top_index_iter_.valid()) {
+                return;
+            }
+            top_index_iter_.next();
+            if (!top_index_iter_.valid()) {
+                data_iter_ = BlockReader::Iterator();
+                return;
+            }
+            init_data_block();
+            if (!status_.ok()) return;
+            data_iter_.seek_to_first();
         }
-        index_iter_.next();
-        if (!index_iter_.valid()) {
-            data_iter_ = BlockReader::Iterator();
-            return;
-        }
-        init_data_block();
-        if (!status_.ok()) return;
-        data_iter_.seek_to_first();
     }
 }
 
 void SSTableReader::Iterator::seek_to_first() noexcept {
     if (!reader_) return;
     status_ = Status::OK();
-    index_iter_.seek_to_first();
+    top_index_iter_.seek_to_first();
+    if (reader_->two_level_index_) {
+        init_sub_index_block();
+        if (!status_.ok()) return;
+        if (top_index_iter_.valid()) {
+            sub_index_iter_.seek_to_first();
+        }
+    }
     init_data_block();
     if (!status_.ok()) return;
-    if (index_iter_.valid()) {
+    if (data_iter_.valid() ||
+        (reader_->two_level_index_ ? sub_index_iter_.valid() : top_index_iter_.valid())) {
         data_iter_.seek_to_first();
         skip_empty_data_blocks_forward();
     }
@@ -805,10 +975,21 @@ void SSTableReader::Iterator::seek_to_first() noexcept {
 void SSTableReader::Iterator::seek(std::string_view encoded_key) noexcept {
     if (!reader_) return;
     status_ = Status::OK();
-    index_iter_.seek(encoded_key);
+    top_index_iter_.seek(encoded_key);
+    if (reader_->two_level_index_) {
+        init_sub_index_block();
+        if (!status_.ok()) return;
+        if (top_index_iter_.valid()) {
+            sub_index_iter_.seek(encoded_key);
+            if (!sub_index_iter_.status().ok()) {
+                status_ = sub_index_iter_.status();
+                return;
+            }
+        }
+    }
     init_data_block();
     if (!status_.ok()) return;
-    if (index_iter_.valid()) {
+    if (reader_->two_level_index_ ? sub_index_iter_.valid() : top_index_iter_.valid()) {
         data_iter_.seek(encoded_key);
         if (!data_iter_.status().ok()) {
             status_ = data_iter_.status();
@@ -839,6 +1020,12 @@ void SSTableReader::Iterator::next() noexcept {
 
 Status SSTableReader::get_raw(std::string_view encoded_key, std::string& out_value,
                               EntryType* out_type) const {
+    if (!bloom_filter_.empty() &&
+        !bloom_filter_.may_contain(BloomFilter::extract_lookup_key(encoded_key))) {
+        bloom_pruned_lookups_.fetch_add(1, std::memory_order_relaxed);
+        return Status::NotFound();
+    }
+
     Iterator it(this);
     it.seek(encoded_key);
     if (!it.status().ok()) {
@@ -861,9 +1048,17 @@ Status SSTableReader::get_raw(std::string_view encoded_key, std::string& out_val
 Status SSTableReader::get(uint64_t series_id, Timestamp ts, std::string& out_value,
                           bool* is_deleted) const {
     if (is_deleted) *is_deleted = false;
+    const MemTableKey search_key(series_id, ts, UINT64_MAX);
+    const std::string encoded_search = encode_memtable_key(search_key);
+
+    if (!bloom_filter_.empty() &&
+        !bloom_filter_.may_contain(BloomFilter::extract_lookup_key(encoded_search))) {
+        bloom_pruned_lookups_.fetch_add(1, std::memory_order_relaxed);
+        return Status::NotFound();
+    }
+
     Iterator it(this);
-    // UINT64_MAX encodes to ~UINT64_MAX == 0, which is the smallest encoded key for (series_id, ts)
-    it.seek(MemTableKey(series_id, ts, UINT64_MAX));
+    it.seek(encoded_search);
     if (!it.status().ok()) {
         return it.status();
     }

@@ -12,13 +12,14 @@
 #include "wal.hpp"
 #include "memtable.hpp"
 #include "flush_coordinator.hpp"
+#include "bloom_filter.hpp"
 #include "sstable.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.6.0";
+inline constexpr const char* VORTEX_VERSION = "0.7.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 6;
+inline constexpr int VORTEX_VERSION_MINOR = 7;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

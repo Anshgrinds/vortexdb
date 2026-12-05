@@ -28,7 +28,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 6: SSTable (Sorted String Table) Format v1**
   - Binary block builder with restart-point prefix compression.
   - Block footer format containing CRC32-C checksum and metadata indexes.
-- [ ] **Day 7: Two-Level Block Index & Bloom Filter Generator**
+- [x] **Day 7: Two-Level Block Index & Bloom Filter Generator**
   - MurmurHash3 / XXH3 bit-vector Bloom filter calculation.
   - False positive rate optimization (target: $\le 1\%$) for $O(1)$ negative lookup pruning.
 

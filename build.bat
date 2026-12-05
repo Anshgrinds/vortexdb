@@ -26,7 +26,7 @@ if not exist "bin" mkdir "bin"
 
 echo [INFO] Compiling test_arena (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_arena.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_arena.cpp ^
     /Fe:bin\test_arena.exe /Fo:bin\ >nul 2>&1
 
 if %ERRORLEVEL% NEQ 0 (
@@ -41,7 +41,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_mmap (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_mmap.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_mmap.cpp ^
     /Fe:bin\test_mmap.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -51,7 +51,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_wal (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_wal.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_wal.cpp ^
     /Fe:bin\test_wal.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -61,7 +61,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_memtable (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_memtable.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_memtable.cpp ^
     /Fe:bin\test_memtable.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -71,7 +71,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_flush_coordinator (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_flush_coordinator.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_flush_coordinator.cpp ^
     /Fe:bin\test_flush_coordinator.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -81,7 +81,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_sstable (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\sstable.cpp tests\test_sstable.cpp ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_sstable.cpp ^
     /Fe:bin\test_sstable.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -89,48 +89,65 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_bloom_and_two_level_index (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_bloom_and_two_level_index.cpp ^
+    /Fe:bin\test_bloom_and_two_level_index.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_bloom_and_two_level_index compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/6] Arena Allocator Test:
+echo [TEST 1/7] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/6] Memory-Mapped File Test:
+echo [TEST 2/7] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/6] WAL & CRC32-C Test:
+echo [TEST 3/7] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 4/6] SkipList MemTable Test:
+echo [TEST 4/7] SkipList MemTable Test:
 bin\test_memtable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_memtable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 5/6] Flush Coordinator Test:
+echo [TEST 5/7] Flush Coordinator Test:
 bin\test_flush_coordinator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 6/6] SSTable v1 Test:
+echo [TEST 6/7] SSTable v1 Test:
 bin\test_sstable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_sstable execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 7/7] Bloom Filter & Two-Level Index Test:
+bin\test_bloom_and_two_level_index.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_bloom_and_two_level_index execution failed!
     exit /b %ERRORLEVEL%
 )
 
