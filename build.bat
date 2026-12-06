@@ -99,6 +99,16 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_gorilla_timestamp (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\bitstream.cpp src\gorilla_timestamp.cpp tests\test_gorilla_timestamp.cpp ^
+    /Fe:bin\test_gorilla_timestamp.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_gorilla_timestamp compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
@@ -148,6 +158,13 @@ echo [TEST 7/7] Bloom Filter & Two-Level Index Test:
 bin\test_bloom_and_two_level_index.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_bloom_and_two_level_index execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 8/8] Gorilla Timestamp Compression Test:
+bin\test_gorilla_timestamp.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_gorilla_timestamp execution failed!
     exit /b %ERRORLEVEL%
 )
 

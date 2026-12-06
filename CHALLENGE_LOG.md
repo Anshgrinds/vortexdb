@@ -154,3 +154,20 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_bloom_filter_serialization_and_corruption`
   - `test_sstable_two_level_index_and_bloom_pruning`
 
+---
+
+### 🟢 Day 8: 2026-12-06 — BitStream Writer/Reader & Gorilla Timestamp Compression
+- **Status:** Completed ✅
+- **Milestone:** MSB-First Bit-Level I/O Streams & Gorilla Delta-of-Deltas Timestamp Compression.
+- **Architectural Deliverables:**
+  - Implemented `BitWriter` and `BitReader` (`include/vortex/bitstream.hpp`, `src/bitstream.cpp`) supporting arbitrary 1..64-bit unsigned and two's-complement signed reads/writes with bounds-checked truncation detection.
+  - Implemented `GorillaTimestampEncoder` and `GorillaTimestampDecoder` (`include/vortex/gorilla_timestamp.hpp`, `src/gorilla_timestamp.cpp`) using Gorilla variable-length delta-of-deltas encoding (`D == 0` in 1 bit, `[-63, 63]` in 9 bits, `[-255, 255]` in 12 bits, `[-2047, 2047]` in 16 bits, and 64-bit fallback).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.8.0`.
+- **Test Suite (`tests/test_gorilla_timestamp.cpp`):**
+  - `test_bitstream_roundtrip`
+  - `test_gorilla_empty_and_single`
+  - `test_gorilla_constant_interval_compression`
+  - `test_gorilla_jittered_intervals_and_all_buckets`
+  - `test_gorilla_corruption_detection`
+
+

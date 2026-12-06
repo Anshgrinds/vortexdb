@@ -35,7 +35,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 ---
 
 ### Phase 2: Gorilla Compression & Compaction Engine (Days 8–14)
-- [ ] **Day 8: BitStream Writer/Reader & Gorilla Timestamp Compression**
+- [x] **Day 8: BitStream Writer/Reader & Gorilla Timestamp Compression**
   - Bit-level I/O streams (`BitWriter`, `BitReader`).
   - Gorilla delta-of-deltas variable-length integer encoding for monotonic timestamps.
 - [ ] **Day 9: Gorilla IEEE-754 XOR Floating-Point Value Compression**
