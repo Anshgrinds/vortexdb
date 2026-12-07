@@ -16,12 +16,13 @@
 #include "sstable.hpp"
 #include "bitstream.hpp"
 #include "gorilla_timestamp.hpp"
+#include "gorilla_value.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.8.0";
+inline constexpr const char* VORTEX_VERSION = "0.9.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 8;
+inline constexpr int VORTEX_VERSION_MINOR = 9;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

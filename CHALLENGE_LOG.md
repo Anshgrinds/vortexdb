@@ -171,3 +171,18 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_gorilla_corruption_detection`
 
 
+---
+
+### 🟢 Day 9: 2026-12-07 — Gorilla IEEE-754 XOR Floating-Point Value Compression
+- **Status:** Completed ✅
+- **Milestone:** Gorilla IEEE-754 Double-Precision XOR Delta Encoding with Leading/Trailing Zero Bit-Packing.
+- **Architectural Deliverables:**
+  - Implemented `GorillaValueEncoder` and `GorillaValueDecoder` (`include/vortex/gorilla_value.hpp`, `src/gorilla_value.cpp`) using C++20 `std::bit_cast`, `std::countl_zero`, and `std::countr_zero` for bit-exact IEEE-754 XOR compression (`'0'` for zero XOR, `'10'` to reuse previous meaningful-bits window, `'11'` + 5-bit leading zeros + 6-bit meaningful length for new window).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.9.0`.
+- **Test Suite (`tests/test_gorilla_value.cpp`):**
+  - `test_gorilla_value_empty_and_single`
+  - `test_gorilla_value_telemetry_compression_90_plus`
+  - `test_gorilla_value_varying_precision_and_blocks`
+  - `test_gorilla_value_ieee754_specials`
+  - `test_gorilla_value_corruption_detection`
+
