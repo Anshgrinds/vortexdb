@@ -21,14 +21,19 @@ namespace vortex {
 // ============================================================================
 
 std::vector<uint8_t> WalEntry::serialize() const {
+    const uint8_t raw_type = static_cast<uint8_t>(type);
     const uint32_t key_len = static_cast<uint32_t>(key.size());
     const uint64_t ts = timestamp;
     const uint32_t val_len = static_cast<uint32_t>(value.size());
 
-    const size_t total_size = sizeof(uint32_t) + key_len + sizeof(uint64_t) + sizeof(uint32_t) + val_len;
+    const size_t total_size =
+        sizeof(uint8_t) + sizeof(uint32_t) + key_len + sizeof(uint64_t) + sizeof(uint32_t) + val_len;
     std::vector<uint8_t> buf(total_size);
 
     uint8_t* ptr = buf.data();
+
+    // 0. Record Type (1B)
+    *ptr++ = raw_type;
 
     // 1. Key Length (4B)
     std::memcpy(ptr, &key_len, sizeof(uint32_t));
@@ -57,12 +62,15 @@ std::vector<uint8_t> WalEntry::serialize() const {
 }
 
 Status WalEntry::deserialize(const void* data, size_t length, WalEntry& entry) {
-    if (!data || length < (sizeof(uint32_t) + sizeof(uint64_t) + sizeof(uint32_t))) {
+    if (!data || length < (sizeof(uint8_t) + sizeof(uint32_t) + sizeof(uint64_t) + sizeof(uint32_t))) {
         return Status::Corruption("Payload too small for valid WalEntry");
     }
 
     const uint8_t* ptr = static_cast<const uint8_t*>(data);
     const uint8_t* end = ptr + length;
+
+    // 0. Record Type (1B)
+    entry.type = static_cast<WalRecordType>(*ptr++);
 
     // 1. Key Length
     uint32_t key_len = 0;
