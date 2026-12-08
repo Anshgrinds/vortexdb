@@ -193,8 +193,25 @@ WalWriter::~WalWriter() {
     close();
 }
 
-WalWriter::WalWriter(WalWriter&& other) noexcept = default;
-WalWriter& WalWriter::operator=(WalWriter&& other) noexcept = default;
+WalWriter::WalWriter(WalWriter&& other) noexcept
+    : impl_(std::move(other.impl_)),
+      path_(std::move(other.path_)),
+      options_(other.options_),
+      record_count_(other.record_count_) {
+    other.record_count_ = 0;
+}
+
+WalWriter& WalWriter::operator=(WalWriter&& other) noexcept {
+    if (this != &other) {
+        close();
+        impl_ = std::move(other.impl_);
+        path_ = std::move(other.path_);
+        options_ = other.options_;
+        record_count_ = other.record_count_;
+        other.record_count_ = 0;
+    }
+    return *this;
+}
 
 Status WalWriter::open(const std::filesystem::path& path, const WalWriterOptions& options) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -492,7 +509,7 @@ struct WalReader::Impl {
             return Status::IOError("SetFilePointerEx failed with code " + std::to_string(GetLastError()));
         }
 #else
-        if (::lseek(fd, static_cast<off_t>(offset), SEEK_BEGIN) < 0) {
+        if (::lseek(fd, static_cast<off_t>(offset), SEEK_SET) < 0) {
             return Status::IOError("lseek() failed: " + std::string(strerror(errno)));
         }
 #endif

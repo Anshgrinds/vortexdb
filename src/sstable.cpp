@@ -1,9 +1,12 @@
 #include "vortex/sstable.hpp"
+#include "vortex/block_cache.hpp"
 #include "vortex/crc32c.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <new>
+#include <utility>
 
 namespace vortex {
 
@@ -417,8 +420,8 @@ void BlockReader::Iterator::seek(std::string_view target) noexcept {
 
 SSTableBuilder::SSTableBuilder(std::filesystem::path path, SSTableOptions options)
     : path_(std::move(path)),
-      options_(options),
-      data_block_(options.block_restart_interval),
+      options_(std::move(options)),
+      data_block_(options_.block_restart_interval),
       index_block_(1),           // Index block uses restart interval 1 for fast binary seek
       top_level_index_block_(1), // Top-level index partition directory
       meta_index_block_(1) {}
@@ -690,7 +693,9 @@ void SSTableBuilder::abandon() noexcept {
 // -----------------------------------------------------------------------------
 
 SSTableReader::SSTableReader(MMapFile&& file, SSTableOptions options) noexcept
-    : file_(std::move(file)), options_(options) {}
+    : file_(std::move(file)),
+      options_(std::move(options)),
+      cache_id_(options_.block_cache ? options_.block_cache->new_id() : 0) {}
 
 Status SSTableReader::open(const std::filesystem::path& path,
                            std::unique_ptr<SSTableReader>& out_reader,
@@ -702,7 +707,8 @@ Status SSTableReader::open(const std::filesystem::path& path,
     }
     mmap_file.advise(MMapAdvice::Random);
 
-    std::unique_ptr<SSTableReader> reader(new SSTableReader(std::move(mmap_file), options));
+    std::unique_ptr<SSTableReader> reader(
+        new SSTableReader(std::move(mmap_file), std::move(options)));
     s = reader->load_and_verify();
     if (!s.ok()) {
         return s;
@@ -750,6 +756,46 @@ Status SSTableReader::read_block(const BlockHandle& handle, BlockReader& out_blo
         return s;
     }
     return out_block.init(payload);
+}
+
+Status SSTableReader::read_cached_block(const BlockHandle& handle,
+                                        bool allow_cache,
+                                        BlockReader& out_block,
+                                        std::shared_ptr<const CachedBlock>& out_pinned) const noexcept {
+    if (allow_cache && options_.block_cache != nullptr) {
+        try {
+            const BlockCacheKey key{cache_id_, handle.offset};
+            if (auto cached = options_.block_cache->get(key)) {
+                if (cached->has_reader) {
+                    out_pinned = std::move(cached);
+                    out_block = out_pinned->reader;
+                    return Status::OK();
+                }
+            }
+
+            std::string_view payload;
+            Status s = read_raw_payload(handle, payload);
+            if (!s.ok()) {
+                return s;
+            }
+
+            std::shared_ptr<const CachedBlock> new_block;
+            s = CachedBlock::create_block(std::string(payload), new_block);
+            if (!s.ok()) {
+                return s;
+            }
+
+            options_.block_cache->insert(key, new_block);
+            out_pinned = std::move(new_block);
+            out_block = out_pinned->reader;
+            return Status::OK();
+        } catch (const std::bad_alloc&) {
+            return Status::OutOfMemory("Failed to allocate cached SSTable block");
+        }
+    }
+
+    out_pinned.reset();
+    return read_block(handle, out_block);
 }
 
 Status SSTableReader::load_and_verify() {
@@ -847,6 +893,8 @@ void SSTableReader::Iterator::init_sub_index_block() noexcept {
     }
     if (!top_index_iter_.valid()) {
         sub_index_iter_ = BlockReader::Iterator();
+        current_sub_index_block_ = BlockReader();
+        pinned_sub_index_block_.reset();
         has_current_sub_index_handle_ = false;
         return;
     }
@@ -857,6 +905,9 @@ void SSTableReader::Iterator::init_sub_index_block() noexcept {
     if (!s.ok()) {
         status_ = s;
         sub_index_iter_ = BlockReader::Iterator();
+        current_sub_index_block_ = BlockReader();
+        pinned_sub_index_block_.reset();
+        has_current_sub_index_handle_ = false;
         return;
     }
 
@@ -865,13 +916,21 @@ void SSTableReader::Iterator::init_sub_index_block() noexcept {
         return;
     }
 
-    s = reader_->read_block(handle, current_sub_index_block_);
+    sub_index_iter_ = BlockReader::Iterator();
+    BlockReader next_block;
+    std::shared_ptr<const CachedBlock> next_pinned;
+    s = reader_->read_cached_block(
+        handle, reader_->options_.cache_index_blocks, next_block, next_pinned);
     if (!s.ok()) {
         status_ = s;
-        sub_index_iter_ = BlockReader::Iterator();
+        current_sub_index_block_ = BlockReader();
+        pinned_sub_index_block_.reset();
+        has_current_sub_index_handle_ = false;
         return;
     }
 
+    pinned_sub_index_block_ = std::move(next_pinned);
+    current_sub_index_block_ = next_block;
     current_sub_index_handle_ = handle;
     has_current_sub_index_handle_ = true;
     sub_index_iter_ = current_sub_index_block_.new_iterator();
@@ -883,6 +942,8 @@ void SSTableReader::Iterator::init_data_block() noexcept {
 
     if (!active_idx.valid()) {
         data_iter_ = BlockReader::Iterator();
+        current_data_block_ = BlockReader();
+        pinned_data_block_.reset();
         has_current_handle_ = false;
         return;
     }
@@ -893,6 +954,9 @@ void SSTableReader::Iterator::init_data_block() noexcept {
     if (!s.ok()) {
         status_ = s;
         data_iter_ = BlockReader::Iterator();
+        current_data_block_ = BlockReader();
+        pinned_data_block_.reset();
+        has_current_handle_ = false;
         return;
     }
 
@@ -901,13 +965,20 @@ void SSTableReader::Iterator::init_data_block() noexcept {
         return;
     }
 
-    s = reader_->read_block(handle, current_data_block_);
+    data_iter_ = BlockReader::Iterator();
+    BlockReader next_block;
+    std::shared_ptr<const CachedBlock> next_pinned;
+    s = reader_->read_cached_block(handle, true, next_block, next_pinned);
     if (!s.ok()) {
         status_ = s;
-        data_iter_ = BlockReader::Iterator();
+        current_data_block_ = BlockReader();
+        pinned_data_block_.reset();
+        has_current_handle_ = false;
         return;
     }
 
+    pinned_data_block_ = std::move(next_pinned);
+    current_data_block_ = next_block;
     current_handle_ = handle;
     has_current_handle_ = true;
     data_iter_ = current_data_block_.new_iterator();

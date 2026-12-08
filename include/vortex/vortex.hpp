@@ -14,15 +14,16 @@
 #include "flush_coordinator.hpp"
 #include "bloom_filter.hpp"
 #include "sstable.hpp"
+#include "block_cache.hpp"
 #include "bitstream.hpp"
 #include "gorilla_timestamp.hpp"
 #include "gorilla_value.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.9.0";
+inline constexpr const char* VORTEX_VERSION = "0.10.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 9;
+inline constexpr int VORTEX_VERSION_MINOR = 10;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

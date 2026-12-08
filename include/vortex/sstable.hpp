@@ -16,6 +16,9 @@
 
 namespace vortex {
 
+class BlockCache;
+struct CachedBlock;
+
 /**
  * @brief SSTable v1 format constants.
  */
@@ -53,6 +56,8 @@ struct SSTableOptions {
     bool enable_bloom_filter{true};        ///< Generate MurmurHash3 Bloom filter for O(1) negative pruning.
     double bloom_false_positive_rate{BloomFilter::kDefaultFalsePositiveRate};
     bool verify_checksums_on_read{true};   ///< Verify CRC32-C trailer on every block read.
+    std::shared_ptr<BlockCache> block_cache{nullptr}; ///< Optional shared BlockCache for data & sub-index blocks.
+    bool cache_index_blocks{true};         ///< Cache Level-2 sub-index partition blocks when block_cache is set.
 };
 
 /**
@@ -311,11 +316,13 @@ public:
 
         const SSTableReader* reader_;
         BlockReader::Iterator top_index_iter_;
+        std::shared_ptr<const CachedBlock> pinned_sub_index_block_;
         BlockReader current_sub_index_block_;
         BlockReader::Iterator sub_index_iter_;
         BlockHandle current_sub_index_handle_{};
         bool has_current_sub_index_handle_{false};
 
+        std::shared_ptr<const CachedBlock> pinned_data_block_;
         BlockReader current_data_block_;
         BlockReader::Iterator data_iter_;
         BlockHandle current_handle_{};
@@ -346,6 +353,10 @@ public:
     [[nodiscard]] uint64_t file_size() const noexcept { return file_.size(); }
     [[nodiscard]] bool has_bloom_filter() const noexcept { return !bloom_filter_.empty(); }
     [[nodiscard]] bool has_two_level_index() const noexcept { return two_level_index_; }
+    [[nodiscard]] uint64_t cache_id() const noexcept { return cache_id_; }
+    [[nodiscard]] std::shared_ptr<BlockCache> block_cache() const noexcept {
+        return options_.block_cache;
+    }
     [[nodiscard]] uint64_t bloom_pruned_lookups() const noexcept {
         return bloom_pruned_lookups_.load(std::memory_order_relaxed);
     }
@@ -356,9 +367,14 @@ private:
     Status load_and_verify();
     Status read_raw_payload(const BlockHandle& handle, std::string_view& out_payload) const;
     Status read_block(const BlockHandle& handle, BlockReader& out_block) const;
+    Status read_cached_block(const BlockHandle& handle,
+                             bool allow_cache,
+                             BlockReader& out_block,
+                             std::shared_ptr<const CachedBlock>& out_pinned) const noexcept;
 
     MMapFile file_;
     SSTableOptions options_;
+    uint64_t cache_id_{0};
     BlockReader index_block_;
     BlockReader meta_index_block_;
     BloomFilter bloom_filter_;

@@ -24,9 +24,11 @@ if not exist "!VCVARS!" (
 :: Create output directory
 if not exist "bin" mkdir "bin"
 
+set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp"
+
 echo [INFO] Compiling test_arena (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_arena.cpp ^
+    %CORE_SRCS% tests\test_arena.cpp ^
     /Fe:bin\test_arena.exe /Fo:bin\ >nul 2>&1
 
 if %ERRORLEVEL% NEQ 0 (
@@ -41,7 +43,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_mmap (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_mmap.cpp ^
+    %CORE_SRCS% tests\test_mmap.cpp ^
     /Fe:bin\test_mmap.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -51,7 +53,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_wal (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_wal.cpp ^
+    %CORE_SRCS% tests\test_wal.cpp ^
     /Fe:bin\test_wal.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -61,7 +63,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_memtable (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_memtable.cpp ^
+    %CORE_SRCS% tests\test_memtable.cpp ^
     /Fe:bin\test_memtable.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -71,7 +73,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_flush_coordinator (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_flush_coordinator.cpp ^
+    %CORE_SRCS% tests\test_flush_coordinator.cpp ^
     /Fe:bin\test_flush_coordinator.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -81,7 +83,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_sstable (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_sstable.cpp ^
+    %CORE_SRCS% tests\test_sstable.cpp ^
     /Fe:bin\test_sstable.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -91,7 +93,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_bloom_and_two_level_index (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp tests\test_bloom_and_two_level_index.cpp ^
+    %CORE_SRCS% tests\test_bloom_and_two_level_index.cpp ^
     /Fe:bin\test_bloom_and_two_level_index.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -101,7 +103,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_gorilla_timestamp (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\bitstream.cpp src\gorilla_timestamp.cpp tests\test_gorilla_timestamp.cpp ^
+    %CORE_SRCS% tests\test_gorilla_timestamp.cpp ^
     /Fe:bin\test_gorilla_timestamp.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -111,7 +113,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Compiling test_gorilla_value (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
-    src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\bitstream.cpp src\gorilla_value.cpp tests\test_gorilla_value.cpp ^
+    %CORE_SRCS% tests\test_gorilla_value.cpp ^
     /Fe:bin\test_gorilla_value.exe /Fo:bin\
 
 if %ERRORLEVEL% NEQ 0 (
@@ -119,69 +121,86 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_block_cache (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% tests\test_block_cache.cpp ^
+    /Fe:bin\test_block_cache.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_block_cache compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/7] Arena Allocator Test:
+echo [TEST 1/10] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/7] Memory-Mapped File Test:
+echo [TEST 2/10] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/7] WAL & CRC32-C Test:
+echo [TEST 3/10] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 4/7] SkipList MemTable Test:
+echo [TEST 4/10] SkipList MemTable Test:
 bin\test_memtable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_memtable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 5/7] Flush Coordinator Test:
+echo [TEST 5/10] Flush Coordinator Test:
 bin\test_flush_coordinator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 6/7] SSTable v1 Test:
+echo [TEST 6/10] SSTable v1 Test:
 bin\test_sstable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_sstable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 7/7] Bloom Filter & Two-Level Index Test:
+echo [TEST 7/10] Bloom Filter & Two-Level Index Test:
 bin\test_bloom_and_two_level_index.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_bloom_and_two_level_index execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 8/9] Gorilla Timestamp Compression Test:
+echo [TEST 8/10] Gorilla Timestamp Compression Test:
 bin\test_gorilla_timestamp.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_timestamp execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 9/9] Gorilla IEEE-754 Value Compression Test:
+echo [TEST 9/10] Gorilla IEEE-754 Value Compression Test:
 bin\test_gorilla_value.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_value execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 10/10] SSTable Block Cache (LRU / 2Q) Test:
+bin\test_block_cache.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_block_cache execution failed!
     exit /b %ERRORLEVEL%
 )
 

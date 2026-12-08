@@ -186,3 +186,21 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_gorilla_value_ieee754_specials`
   - `test_gorilla_value_corruption_detection`
 
+
+---
+
+### 🟢 Day 10: 2026-12-08 — SSTable Block Cache (Sharded LRU / 2Q)
+- **Status:** Completed ✅
+- **Milestone:** Thread-Safe Lock-Striped SSTable Block Cache (LRU & Scan-Resistant 2Q) with Memory Budget Enforcement & Telemetry.
+- **Architectural Deliverables:**
+  - Implemented `BlockCache`, `CachedBlock`, `BlockCacheKey`, `BlockCacheOptions`, and `BlockCacheStats` (`include/vortex/block_cache.hpp`, `src/block_cache.cpp`) with power-of-two lock striping (`alignas(64)` per shard to prevent false sharing) and `MurmurHash3 fmix64` upper-bit shard routing.
+  - Implemented both **LRU** and scan-resistant **2Q** (`A1in` probation FIFO + `Am` protected LRU + `A1out` ghost history queue) eviction policies with strict per-shard memory budget enforcement (`usage_bytes <= capacity_bytes`), immutable `std::shared_ptr<const CachedBlock>` handle pinning, and detailed hit/miss/eviction/promotion/ghost telemetry counters.
+  - Integrated shared `BlockCache` support into `SSTableReader` (`include/vortex/sstable.hpp`, `src/sstable.cpp`) with unique per-reader `cache_id()`, caching for both data blocks and Level-2 sub-index partition blocks, and safe eviction pinning during iteration.
+  - Fixed pre-existing cross-platform `WalWriter` move constructor/assignment and POSIX `SEEK_SET` compilation bugs in `src/wal.cpp` to restore full multi-OS CI verification.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.10.0`.
+- **Test Suite (`tests/test_block_cache.cpp`):**
+  - `test_lru_eviction_and_recency`
+  - `test_twoq_scan_resistance_and_ghost_promotion`
+  - `test_memory_budget_and_management`
+  - `test_sstable_reader_block_cache_integration`
+  - `test_concurrent_striped_stress`
