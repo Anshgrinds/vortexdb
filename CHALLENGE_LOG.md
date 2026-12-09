@@ -215,6 +215,7 @@ Daily verified log of engineering commits, technical milestones, and test output
   - Implemented `MergeIterator` backed by a zero-allocation in-place binary min-heap ($O(k)$ heap build, $O(\log k)$ in-place `sift_down(0)` replacement on `next()`, zero heap comparisons for single-source scans) with deterministic `source_index` tie-breaking on identical `(series_id, timestamp, sequence)` keys.
   - Implemented configurable duplicate-version collapsing (`deduplicate_versions`), tombstone shadowing and optional filtering (`drop_tombstones` for user reads / bottommost compaction vs tombstone preservation for non-bottommost compaction), MVCC `snapshot_sequence` visibility boundaries, optional range upper bounds (inclusive/exclusive), strict child error propagation (`Corruption` / `IOError`), and `MergeStats` telemetry counters.
   - Implemented fluent `MergeIteratorBuilder`, `FlushCoordinator::active_and_immutable_memtables()` (`include/vortex/flush_coordinator.hpp`, `src/flush_coordinator.cpp`), and `merge_into_sstable()` compaction helper.
+  - Fixed a pre-existing `SSTableReader::Iterator` seek-after-EOF bug in `src/sstable.cpp` where `init_data_block()` / `init_sub_index_block()` could return early without rebinding `data_iter_` / `sub_index_iter_` after reaching end-of-table.
   - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.11.0`.
 - **Test Suite (`tests/test_merge_iterator.cpp`):**
   - `test_empty_and_single_source`

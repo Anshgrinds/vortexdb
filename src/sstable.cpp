@@ -913,6 +913,7 @@ void SSTableReader::Iterator::init_sub_index_block() noexcept {
 
     if (has_current_sub_index_handle_ && handle.offset == current_sub_index_handle_.offset &&
         handle.size == current_sub_index_handle_.size) {
+        sub_index_iter_ = current_sub_index_block_.new_iterator();
         return;
     }
 
@@ -962,6 +963,7 @@ void SSTableReader::Iterator::init_data_block() noexcept {
 
     if (has_current_handle_ && handle.offset == current_handle_.offset &&
         handle.size == current_handle_.size) {
+        data_iter_ = current_data_block_.new_iterator();
         return;
     }
 
@@ -1003,10 +1005,18 @@ void SSTableReader::Iterator::skip_empty_data_blocks_forward() noexcept {
                 init_sub_index_block();
                 if (!status_.ok()) return;
                 sub_index_iter_.seek_to_first();
+                if (!sub_index_iter_.status().ok()) {
+                    status_ = sub_index_iter_.status();
+                    return;
+                }
             }
             init_data_block();
             if (!status_.ok()) return;
             data_iter_.seek_to_first();
+            if (!data_iter_.status().ok()) {
+                status_ = data_iter_.status();
+                return;
+            }
         } else {
             if (!top_index_iter_.valid()) {
                 return;
@@ -1019,6 +1029,10 @@ void SSTableReader::Iterator::skip_empty_data_blocks_forward() noexcept {
             init_data_block();
             if (!status_.ok()) return;
             data_iter_.seek_to_first();
+            if (!data_iter_.status().ok()) {
+                status_ = data_iter_.status();
+                return;
+            }
         }
     }
 }
