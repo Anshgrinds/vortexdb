@@ -204,3 +204,22 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_memory_budget_and_management`
   - `test_sstable_reader_block_cache_integration`
   - `test_concurrent_striped_stress`
+
+---
+
+### 🟢 Day 11: 2026-12-09 — Multi-Way SSTable Merge Iterator
+- **Status:** Completed ✅
+- **Milestone:** $k$-Way In-Place Min-Heap Merge Iterator Across Active MemTable, Immutable Snapshots & SSTables with Tombstone Filtering and Duplicate Key Resolution.
+- **Architectural Deliverables:**
+  - Designed unified `InternalIterator` interface (`include/vortex/merge_iterator.hpp`, `src/merge_iterator.cpp`) with zero-copy `MemTableIteratorAdapter` and eagerly-decoded `SSTableIteratorAdapter` supporting both raw and `std::shared_ptr` ownership.
+  - Implemented `MergeIterator` backed by a zero-allocation in-place binary min-heap ($O(k)$ heap build, $O(\log k)$ in-place `sift_down(0)` replacement on `next()`, zero heap comparisons for single-source scans) with deterministic `source_index` tie-breaking on identical `(series_id, timestamp, sequence)` keys.
+  - Implemented configurable duplicate-version collapsing (`deduplicate_versions`), tombstone shadowing and optional filtering (`drop_tombstones` for user reads / bottommost compaction vs tombstone preservation for non-bottommost compaction), MVCC `snapshot_sequence` visibility boundaries, optional range upper bounds (inclusive/exclusive), strict child error propagation (`Corruption` / `IOError`), and `MergeStats` telemetry counters.
+  - Implemented fluent `MergeIteratorBuilder`, `FlushCoordinator::active_and_immutable_memtables()` (`include/vortex/flush_coordinator.hpp`, `src/flush_coordinator.cpp`), and `merge_into_sstable()` compaction helper.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.11.0`.
+- **Test Suite (`tests/test_merge_iterator.cpp`):**
+  - `test_empty_and_single_source`
+  - `test_memtable_and_sstables_dedup_and_tombstones`
+  - `test_compaction_modes_and_merge_into_sstable`
+  - `test_snapshot_isolation_and_range_bounds`
+  - `test_flush_coordinator_integration_and_error_propagation`
+  - `test_kway_scale_merge_16_sstables`

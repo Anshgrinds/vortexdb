@@ -44,7 +44,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 10: SSTable Block Cache**
   - High-performance thread-safe LRU / 2Q Block Cache with lock striping.
   - Memory budget enforcement with cache-miss telemetry counters.
-- [ ] **Day 11: Multi-Way SSTable Merge Iterator**
+- [x] **Day 11: Multi-Way SSTable Merge Iterator**
   - $k$-way min-heap merge iterator over active MemTable and immutable SSTables.
   - Tombstone deletion filtering and duplicate key resolution.
 - [ ] **Day 12: Levelled Compaction Engine**

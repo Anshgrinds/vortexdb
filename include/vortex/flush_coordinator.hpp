@@ -113,6 +113,13 @@ public:
     [[nodiscard]] size_t active_memory_usage() const;
     [[nodiscard]] size_t pending_snapshot_count() const;
 
+    /**
+     * @brief Capture a consistent list of the active MemTable followed by pending
+     *        immutable snapshots (ordered newest to oldest) for k-way merge iteration.
+     */
+    [[nodiscard]] std::vector<std::shared_ptr<const SkipListMemTable>>
+    active_and_immutable_memtables() const;
+
 private:
     Status wait_for_queue_capacity();
     Status freeze_active_locked(uint64_t* out_snapshot_id);

@@ -277,4 +277,20 @@ size_t FlushCoordinator::pending_snapshot_count() const {
     return stats_.pending_snapshots;
 }
 
+std::vector<std::shared_ptr<const SkipListMemTable>>
+FlushCoordinator::active_and_immutable_memtables() const {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    std::vector<std::shared_ptr<const SkipListMemTable>> tables;
+    tables.reserve(1 + immutable_snapshots_.size());
+    if (active_) {
+        tables.push_back(active_);
+    }
+    for (auto it = immutable_snapshots_.rbegin(); it != immutable_snapshots_.rend(); ++it) {
+        if (it->memtable) {
+            tables.push_back(it->memtable);
+        }
+    }
+    return tables;
+}
+
 } // namespace vortex
