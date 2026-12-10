@@ -224,3 +224,26 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_snapshot_isolation_and_range_bounds`
   - `test_flush_coordinator_integration_and_error_propagation`
   - `test_kway_scale_merge_16_sstables`
+
+---
+
+### 🟢 Day 12: 2026-12-10 — Levelled & Size-Tiered Compaction Engine
+- **Status:** Completed ✅
+- **Milestone:** Multi-Level LSM Compaction Scheduler (`L0 -> L1 -> L2+`) with Levelled & Size-Tiered Strategies, Background Worker Thread & Token-Bucket Disk I/O Pacing.
+- **Architectural Deliverables:**
+  - Implemented `CompactionEngine`, `LevelSnapshot`, `TableFileMeta`, `UserKey`, `CompactionPlan`, `CompactionResult`, and `CompactionStats` (`include/vortex/compaction.hpp`, `src/compaction.cpp`) with atomic version swaps and zero-copy immutable reader snapshots.
+  - Implemented **Levelled Compaction** scheduler (`L0 -> L1 -> L2+`) featuring transitive L0 overlap expansion, minimum-overlap L1+ victim selection, user-key-aligned output SSTable splitting (`target_file_size_base`), zero-I/O trivial move promotions (`enable_trivial_move`), and strict non-overlapping L1+ invariant verification (`verify_level_invariants()`).
+  - Implemented **Size-Tiered Compaction (STCS)** scheduler grouping similarly-sized SSTables by ratio buckets (`size_tiered_bucket_low` / `size_tiered_bucket_high` + small-file threshold) and promoting merged tiers across levels.
+  - Implemented bottommost overlap checks (`is_bottommost_locked`) to preserve tombstones above deeper overlapping levels (preventing zombie key resurrection) and safely purge obsolete versions and tombstones at the bottommost level.
+  - Implemented interruptible token-bucket `IoRateLimiter` with continuous steady-clock refill, dynamic rate updates (`set_io_rate_limit`), and instant wake-on-cancel during `shutdown()`.
+  - Integrated `FlushCoordinator` (`make_flush_callback()`), `BlockCache::evict_table()` on retired SSTables, atomic `.tmp` write-and-rename with rollback cleanup on CRC32-C corruption, and Windows-safe `std::weak_ptr` deferred obsolete SSTable deletion (`reclaim_obsolete_files()`).
+  - Added $O(1)$ `BlockReader::Iterator::seek_to_last()` and `SSTableReader::key_bounds()` (`include/vortex/sstable.hpp`, `src/sstable.cpp`).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.12.0`.
+- **Test Suite (`tests/test_compaction.cpp`):**
+  - `test_io_rate_limiter_pacing_and_cancel`
+  - `test_levelled_l0_to_l1_to_l2_cascade`
+  - `test_tombstone_preservation_and_bottommost_purge`
+  - `test_trivial_move_optimization`
+  - `test_size_tiered_compaction_scheduler`
+  - `test_background_compaction_flush_coordinator_and_rate_limit`
+  - `test_corruption_handling_and_atomic_abort`

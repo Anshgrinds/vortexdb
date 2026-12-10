@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.11.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.12.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,6 +19,7 @@ add_library(vortexdb
     src/sstable.cpp
     src/block_cache.cpp
     src/merge_iterator.cpp
+    src/compaction.cpp
     src/bitstream.cpp
     src/gorilla_timestamp.cpp
     src/gorilla_value.cpp
@@ -149,3 +150,13 @@ else()
     target_compile_options(test_merge_iterator PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME MergeIteratorTest COMMAND test_merge_iterator)
+
+# 12. Levelled & Size-Tiered Compaction Engine Test (Day 12)
+add_executable(test_compaction tests/test_compaction.cpp)
+target_link_libraries(test_compaction PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_compaction PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_compaction PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME CompactionEngineTest COMMAND test_compaction)

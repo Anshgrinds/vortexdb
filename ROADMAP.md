@@ -47,7 +47,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 11: Multi-Way SSTable Merge Iterator**
   - $k$-way min-heap merge iterator over active MemTable and immutable SSTables.
   - Tombstone deletion filtering and duplicate key resolution.
-- [ ] **Day 12: Levelled Compaction Engine**
+- [x] **Day 12: Levelled Compaction Engine**
   - Size-tiered and levelled compaction scheduler (L0 $\rightarrow$ L1 $\rightarrow$ L2).
   - Background compaction thread with rate-limited disk I/O pacing.
 - [ ] **Day 13: Point Query & Range Scan Pipeline**

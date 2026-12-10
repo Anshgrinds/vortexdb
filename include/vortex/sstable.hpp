@@ -153,6 +153,7 @@ public:
         [[nodiscard]] Status status() const noexcept { return status_; }
 
         void seek_to_first() noexcept;
+        void seek_to_last() noexcept;
         void seek(std::string_view target) noexcept;
         void next() noexcept;
 
@@ -347,6 +348,12 @@ public:
      */
     [[nodiscard]] Status get_raw(std::string_view encoded_key, std::string& out_value,
                                  EntryType* out_type = nullptr) const;
+
+    /**
+     * @brief Retrieve the smallest and largest MemTableKeys stored in this SSTable.
+     * @return Status::OK() on success, Status::NotFound() if empty, or Status::Corruption().
+     */
+    [[nodiscard]] Status key_bounds(MemTableKey& out_smallest, MemTableKey& out_largest) const;
 
     [[nodiscard]] const SSTableMetadata& metadata() const noexcept { return meta_; }
     [[nodiscard]] const std::filesystem::path& path() const noexcept { return file_.path(); }

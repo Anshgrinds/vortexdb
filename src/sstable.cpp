@@ -366,6 +366,20 @@ void BlockReader::Iterator::seek_to_first() noexcept {
     parse_next_entry();
 }
 
+void BlockReader::Iterator::seek_to_last() noexcept {
+    if (!data_ || restarts_offset_ == 0 || num_restarts_ == 0) {
+        current_offset_ = restarts_offset_;
+        return;
+    }
+    status_ = Status::OK();
+    seek_to_restart_point(num_restarts_ - 1);
+    while (parse_next_entry()) {
+        if (next_offset_ >= restarts_offset_) {
+            return;
+        }
+    }
+}
+
 void BlockReader::Iterator::next() noexcept {
     if (!valid()) return;
     parse_next_entry();
@@ -1166,6 +1180,35 @@ Status SSTableReader::get(uint64_t series_id, Timestamp ts, std::string& out_val
     }
     out_value.assign(it.value().data(), it.value().size());
     return Status::OK();
+}
+
+Status SSTableReader::key_bounds(MemTableKey& out_smallest, MemTableKey& out_largest) const {
+    if (meta_.entry_count == 0) {
+        return Status::NotFound("SSTable is empty");
+    }
+
+    Iterator it(this);
+    it.seek_to_first();
+    if (!it.status().ok()) {
+        return it.status();
+    }
+    if (!it.valid()) {
+        return Status::NotFound("SSTable contains no readable entries");
+    }
+    Status s = it.memtable_key(out_smallest);
+    if (!s.ok()) {
+        return s;
+    }
+
+    auto idx_it = index_block_.new_iterator();
+    idx_it.seek_to_last();
+    if (!idx_it.status().ok()) {
+        return idx_it.status();
+    }
+    if (!idx_it.valid()) {
+        return Status::Corruption("Non-empty SSTable has empty index block");
+    }
+    return decode_memtable_key(idx_it.key(), out_largest);
 }
 
 } // namespace vortex
