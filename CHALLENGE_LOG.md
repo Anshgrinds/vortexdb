@@ -247,3 +247,25 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_size_tiered_compaction_scheduler`
   - `test_background_compaction_flush_coordinator_and_rate_limit`
   - `test_corruption_handling_and_atomic_abort`
+
+---
+
+### 🟢 Day 13: 2026-12-11 — Point Query & Range Scan Pipeline
+- **Status:** Completed ✅
+- **Milestone:** Unified `Get(key)`, `MultiGet`, and `Scan(start_key, end_key)` Read Executor with Strict Short-Circuit Retrieval Order, $O(\log F)$ Levelled Binary Search, Lazy $O(1)$-per-Level Range Fan-In & MVCC Snapshot Isolation.
+- **Architectural Deliverables:**
+  - Implemented `QueryEngine`, `ScanIterator`, `ConcatenatingLevelIterator`, `ReadSnapshot`, `ReadOptions`, `ScanOptions`, `QueryResult`, `ReadSource`, `PointQueryTrace`, `ScanTrace`, and `QueryEngineStats` (`include/vortex/query_engine.hpp`, `src/query_engine.cpp`).
+  - Implemented strict short-circuit point retrieval precedence (`ActiveMemTable -> ImmutableMemTable -> BlockCache -> SSTableL0 -> SSTableLevelled`) with instant tombstone termination, per-file key-range and MVCC sequence pruning, Bloom filter negative pruning, and $O(\log F)$ `std::lower_bound` binary search across non-overlapping Levelled L1+ tables.
+  - Implemented `ConcatenatingLevelIterator` to collapse non-overlapping Levelled L1+ SSTables into a single lazy $O(1)$ merge source per level, avoiding upfront I/O beyond scan bounds or pagination limits.
+  - Implemented linearizable `capture_snapshot()` ordering (`FlushCoordinator` active + immutable MemTables first, `CompactionEngine` `LevelSnapshot` second) so concurrent background flushes and compactions never introduce read gaps or drop live SSTable readers.
+  - Added unified range scan APIs (`new_scan_iterator`, `scan`, `scan_series`, `scan_all`, `scan_each`) supporting inclusive/exclusive boundary rollover (`UINT64_MAX` / `0`), `offset`/`limit` pagination, zero-copy streaming callbacks, and `fill_cache = false` scan-pollution bypass.
+  - Added MVCC `get_at()` lookups on `SkipListMemTable` and `SSTableReader`, thread-exact per-iterator `BlockCache` hit/miss telemetry, `fill_cache` control on `SSTableReader::Iterator` and `SSTableIteratorAdapter`, `FlushCoordinator::latest_sequence()`, and fixed `SSTableBuilder::add()` `min_sequence` tracking when `sequence == 0`.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.13.0`.
+- **Test Suite (`tests/test_query_engine.cpp`):**
+  - `test_short_circuit_retrieval_order`
+  - `test_levelled_binary_search_bloom_and_range_pruning`
+  - `test_range_scan_bounds_pagination_and_pruning`
+  - `test_mvcc_snapshot_isolation_and_historical_reads`
+  - `test_size_tiered_and_multi_get_batch`
+  - `test_corruption_propagation_in_get_and_scan`
+  - `test_concurrent_reads_during_live_flush_and_compaction`

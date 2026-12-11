@@ -120,6 +120,18 @@ public:
                            bool* is_deleted = nullptr) const;
 
     /**
+     * @brief Lock-free MVCC point lookup for the newest entry matching (series_id, ts)
+     *        with sequence <= snapshot_sequence.
+     * @param out_value Populated with value bytes if found and not deleted.
+     * @param is_deleted Optional flag set to true if the visible entry is a tombstone.
+     * @param out_sequence Optional output receiving the matched entry's sequence number.
+     * @return true if a visible entry (Put or Delete) for (series_id, ts) exists.
+     */
+    [[nodiscard]] bool get_at(uint64_t series_id, Timestamp ts, uint64_t snapshot_sequence,
+                              std::string& out_value, bool* is_deleted = nullptr,
+                              uint64_t* out_sequence = nullptr) const;
+
+    /**
      * @brief Check whether a non-deleted entry exists for (series_id, ts).
      */
     [[nodiscard]] bool contains(uint64_t series_id, Timestamp ts) const;

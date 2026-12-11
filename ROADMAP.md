@@ -50,7 +50,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 12: Levelled Compaction Engine**
   - Size-tiered and levelled compaction scheduler (L0 $\rightarrow$ L1 $\rightarrow$ L2).
   - Background compaction thread with rate-limited disk I/O pacing.
-- [ ] **Day 13: Point Query & Range Scan Pipeline**
+- [x] **Day 13: Point Query & Range Scan Pipeline**
   - Unified `Get(key)` and `Scan(start_key, end_key)` executor.
   - Short-circuit retrieval order: MemTable $\rightarrow$ Immutable MemTable $\rightarrow$ Block Cache $\rightarrow$ SSTables.
 - [ ] **Day 14: Time-Series Rollup & Downsampling Aggregators**

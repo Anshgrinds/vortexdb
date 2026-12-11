@@ -21,14 +21,16 @@ MemTableIteratorAdapter::MemTableIteratorAdapter(
 // SSTableIteratorAdapter
 // ============================================================================
 
-SSTableIteratorAdapter::SSTableIteratorAdapter(const SSTableReader* reader) noexcept
+SSTableIteratorAdapter::SSTableIteratorAdapter(const SSTableReader* reader,
+                                               bool fill_cache) noexcept
     : owner_(nullptr)
-    , iter_(reader) {}
+    , iter_(reader, fill_cache) {}
 
 SSTableIteratorAdapter::SSTableIteratorAdapter(
-    std::shared_ptr<const SSTableReader> reader) noexcept
+    std::shared_ptr<const SSTableReader> reader,
+    bool fill_cache) noexcept
     : owner_(std::move(reader))
-    , iter_(owner_.get()) {}
+    , iter_(owner_.get(), fill_cache) {}
 
 void SSTableIteratorAdapter::sync_current() {
     if (!iter_.status().ok()) {
@@ -359,17 +361,20 @@ MergeIteratorBuilder& MergeIteratorBuilder::add_flush_coordinator(
     return *this;
 }
 
-MergeIteratorBuilder& MergeIteratorBuilder::add_sstable(const SSTableReader* reader) {
+MergeIteratorBuilder& MergeIteratorBuilder::add_sstable(const SSTableReader* reader,
+                                                        bool fill_cache) {
     if (reader != nullptr) {
-        children_.push_back(std::make_unique<SSTableIteratorAdapter>(reader));
+        children_.push_back(std::make_unique<SSTableIteratorAdapter>(reader, fill_cache));
     }
     return *this;
 }
 
 MergeIteratorBuilder& MergeIteratorBuilder::add_sstable(
-    std::shared_ptr<const SSTableReader> reader) {
+    std::shared_ptr<const SSTableReader> reader,
+    bool fill_cache) {
     if (reader != nullptr) {
-        children_.push_back(std::make_unique<SSTableIteratorAdapter>(std::move(reader)));
+        children_.push_back(
+            std::make_unique<SSTableIteratorAdapter>(std::move(reader), fill_cache));
     }
     return *this;
 }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.12.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.13.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ add_library(vortexdb
     src/block_cache.cpp
     src/merge_iterator.cpp
     src/compaction.cpp
+    src/query_engine.cpp
     src/bitstream.cpp
     src/gorilla_timestamp.cpp
     src/gorilla_value.cpp
@@ -160,3 +161,13 @@ else()
     target_compile_options(test_compaction PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME CompactionEngineTest COMMAND test_compaction)
+
+# 13. Point Query & Range Scan Pipeline Test (Day 13)
+add_executable(test_query_engine tests/test_query_engine.cpp)
+target_link_libraries(test_query_engine PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_query_engine PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_query_engine PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME QueryEngineTest COMMAND test_query_engine)

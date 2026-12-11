@@ -114,6 +114,14 @@ public:
     [[nodiscard]] size_t pending_snapshot_count() const;
 
     /**
+     * @brief Return the highest sequence number assigned so far (0 if no writes yet).
+     */
+    [[nodiscard]] uint64_t latest_sequence() const noexcept {
+        const uint64_t next = next_sequence_.load(std::memory_order_acquire);
+        return next > 0 ? (next - 1) : 0;
+    }
+
+    /**
      * @brief Capture a consistent list of the active MemTable followed by pending
      *        immutable snapshots (ordered newest to oldest) for k-way merge iteration.
      */

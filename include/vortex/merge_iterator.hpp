@@ -74,8 +74,9 @@ private:
  */
 class SSTableIteratorAdapter final : public InternalIterator {
 public:
-    explicit SSTableIteratorAdapter(const SSTableReader* reader) noexcept;
-    explicit SSTableIteratorAdapter(std::shared_ptr<const SSTableReader> reader) noexcept;
+    explicit SSTableIteratorAdapter(const SSTableReader* reader, bool fill_cache = true) noexcept;
+    explicit SSTableIteratorAdapter(std::shared_ptr<const SSTableReader> reader,
+                                    bool fill_cache = true) noexcept;
 
     [[nodiscard]] bool valid() const noexcept override { return valid_ && status_.ok(); }
     [[nodiscard]] Status status() const noexcept override { return status_; }
@@ -87,6 +88,8 @@ public:
     [[nodiscard]] const MemTableKey& key() const noexcept override { return current_key_; }
     [[nodiscard]] std::string_view value() const noexcept override { return iter_.value(); }
     [[nodiscard]] EntryType entry_type() const noexcept override { return iter_.entry_type(); }
+    [[nodiscard]] uint64_t cache_hits() const noexcept { return iter_.cache_hits(); }
+    [[nodiscard]] uint64_t cache_misses() const noexcept { return iter_.cache_misses(); }
 
 private:
     void sync_current();
@@ -244,8 +247,9 @@ public:
     MergeIteratorBuilder& add_memtable(const SkipListMemTable* table);
     MergeIteratorBuilder& add_memtable(std::shared_ptr<const SkipListMemTable> table);
     MergeIteratorBuilder& add_flush_coordinator(const FlushCoordinator& coordinator);
-    MergeIteratorBuilder& add_sstable(const SSTableReader* reader);
-    MergeIteratorBuilder& add_sstable(std::shared_ptr<const SSTableReader> reader);
+    MergeIteratorBuilder& add_sstable(const SSTableReader* reader, bool fill_cache = true);
+    MergeIteratorBuilder& add_sstable(std::shared_ptr<const SSTableReader> reader,
+                                      bool fill_cache = true);
     MergeIteratorBuilder& add_iterator(std::unique_ptr<InternalIterator> iter);
 
     [[nodiscard]] size_t source_count() const noexcept { return children_.size(); }

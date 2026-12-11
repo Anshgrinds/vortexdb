@@ -500,10 +500,10 @@ Status SSTableBuilder::add(std::string_view key, std::string_view value, EntryTy
 }
 
 Status SSTableBuilder::add(const MemTableKey& key, std::string_view value, EntryType type) {
-    if (meta_.min_sequence == 0 || key.sequence < meta_.min_sequence) {
+    if (meta_.entry_count == 0 || key.sequence < meta_.min_sequence) {
         meta_.min_sequence = key.sequence;
     }
-    if (key.sequence > meta_.max_sequence) {
+    if (meta_.entry_count == 0 || key.sequence > meta_.max_sequence) {
         meta_.max_sequence = key.sequence;
     }
     const std::string encoded = encode_memtable_key(key);
@@ -775,12 +775,20 @@ Status SSTableReader::read_block(const BlockHandle& handle, BlockReader& out_blo
 Status SSTableReader::read_cached_block(const BlockHandle& handle,
                                         bool allow_cache,
                                         BlockReader& out_block,
-                                        std::shared_ptr<const CachedBlock>& out_pinned) const noexcept {
+                                        std::shared_ptr<const CachedBlock>& out_pinned,
+                                        bool fill_cache,
+                                        bool* out_cache_hit) const noexcept {
+    if (out_cache_hit != nullptr) {
+        *out_cache_hit = false;
+    }
     if (allow_cache && options_.block_cache != nullptr) {
         try {
             const BlockCacheKey key{cache_id_, handle.offset};
             if (auto cached = options_.block_cache->get(key)) {
                 if (cached->has_reader) {
+                    if (out_cache_hit != nullptr) {
+                        *out_cache_hit = true;
+                    }
                     out_pinned = std::move(cached);
                     out_block = out_pinned->reader;
                     return Status::OK();
@@ -791,6 +799,11 @@ Status SSTableReader::read_cached_block(const BlockHandle& handle,
             Status s = read_raw_payload(handle, payload);
             if (!s.ok()) {
                 return s;
+            }
+
+            if (!fill_cache) {
+                out_pinned.reset();
+                return out_block.init(payload);
             }
 
             std::shared_ptr<const CachedBlock> new_block;
@@ -897,8 +910,9 @@ Status SSTableReader::load_and_verify() {
 // SSTableReader::Iterator
 // -----------------------------------------------------------------------------
 
-SSTableReader::Iterator::Iterator(const SSTableReader* reader) noexcept
+SSTableReader::Iterator::Iterator(const SSTableReader* reader, bool fill_cache) noexcept
     : reader_(reader),
+      fill_cache_(fill_cache),
       top_index_iter_(reader ? reader->index_block_.new_iterator() : BlockReader::Iterator()) {}
 
 void SSTableReader::Iterator::init_sub_index_block() noexcept {
@@ -934,8 +948,19 @@ void SSTableReader::Iterator::init_sub_index_block() noexcept {
     sub_index_iter_ = BlockReader::Iterator();
     BlockReader next_block;
     std::shared_ptr<const CachedBlock> next_pinned;
+    bool cache_hit = false;
+    const bool check_cache =
+        reader_->options_.cache_index_blocks && reader_->options_.block_cache != nullptr;
     s = reader_->read_cached_block(
-        handle, reader_->options_.cache_index_blocks, next_block, next_pinned);
+        handle, reader_->options_.cache_index_blocks, next_block, next_pinned,
+        fill_cache_, &cache_hit);
+    if (check_cache) {
+        if (cache_hit) {
+            ++cache_hits_;
+        } else {
+            ++cache_misses_;
+        }
+    }
     if (!s.ok()) {
         status_ = s;
         current_sub_index_block_ = BlockReader();
@@ -984,7 +1009,16 @@ void SSTableReader::Iterator::init_data_block() noexcept {
     data_iter_ = BlockReader::Iterator();
     BlockReader next_block;
     std::shared_ptr<const CachedBlock> next_pinned;
-    s = reader_->read_cached_block(handle, true, next_block, next_pinned);
+    bool cache_hit = false;
+    const bool check_cache = reader_->options_.block_cache != nullptr;
+    s = reader_->read_cached_block(handle, true, next_block, next_pinned, fill_cache_, &cache_hit);
+    if (check_cache) {
+        if (cache_hit) {
+            ++cache_hits_;
+        } else {
+            ++cache_misses_;
+        }
+    }
     if (!s.ok()) {
         status_ = s;
         current_data_block_ = BlockReader();
@@ -1146,18 +1180,35 @@ Status SSTableReader::get_raw(std::string_view encoded_key, std::string& out_val
 
 Status SSTableReader::get(uint64_t series_id, Timestamp ts, std::string& out_value,
                           bool* is_deleted) const {
-    if (is_deleted) *is_deleted = false;
-    const MemTableKey search_key(series_id, ts, UINT64_MAX);
+    return get_at(series_id, ts, UINT64_MAX, out_value, is_deleted, nullptr, true, nullptr);
+}
+
+Status SSTableReader::get_at(uint64_t series_id, Timestamp ts, uint64_t snapshot_sequence,
+                             std::string& out_value, bool* is_deleted,
+                             uint64_t* out_sequence, bool fill_cache,
+                             SSTableLookupMetrics* out_metrics) const {
+    if (is_deleted != nullptr) *is_deleted = false;
+    if (out_sequence != nullptr) *out_sequence = 0;
+    if (out_metrics != nullptr) *out_metrics = SSTableLookupMetrics{};
+
+    const MemTableKey search_key(series_id, ts, snapshot_sequence);
     const std::string encoded_search = encode_memtable_key(search_key);
 
     if (!bloom_filter_.empty() &&
         !bloom_filter_.may_contain(BloomFilter::extract_lookup_key(encoded_search))) {
         bloom_pruned_lookups_.fetch_add(1, std::memory_order_relaxed);
+        if (out_metrics != nullptr) {
+            out_metrics->bloom_pruned = true;
+        }
         return Status::NotFound();
     }
 
-    Iterator it(this);
+    Iterator it(this, fill_cache);
     it.seek(encoded_search);
+    if (out_metrics != nullptr) {
+        out_metrics->block_cache_hits = it.cache_hits();
+        out_metrics->block_cache_misses = it.cache_misses();
+    }
     if (!it.status().ok()) {
         return it.status();
     }
@@ -1173,8 +1224,11 @@ Status SSTableReader::get(uint64_t series_id, Timestamp ts, std::string& out_val
     if (found.series_id != series_id || found.timestamp != ts) {
         return Status::NotFound();
     }
+    if (out_sequence != nullptr) {
+        *out_sequence = found.sequence;
+    }
     if (it.entry_type() == EntryType::Delete) {
-        if (is_deleted) *is_deleted = true;
+        if (is_deleted != nullptr) *is_deleted = true;
         out_value.clear();
         return Status::NotFound();
     }

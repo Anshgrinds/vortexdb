@@ -158,17 +158,31 @@ Status SkipListMemTable::remove(uint64_t series_id, Timestamp ts, uint64_t seque
 
 bool SkipListMemTable::get(uint64_t series_id, Timestamp ts, std::string& out_value,
                            bool* is_deleted) const {
+    return get_at(series_id, ts, std::numeric_limits<uint64_t>::max(), out_value, is_deleted,
+                  nullptr);
+}
+
+bool SkipListMemTable::get_at(uint64_t series_id, Timestamp ts, uint64_t snapshot_sequence,
+                              std::string& out_value, bool* is_deleted,
+                              uint64_t* out_sequence) const {
     if (is_deleted != nullptr) {
         *is_deleted = false;
     }
-    // Search with UINT64_MAX sequence so we land on the highest (newest) sequence for (series_id, ts)
-    const MemTableKey lookup_key{series_id, ts, std::numeric_limits<uint64_t>::max()};
+    if (out_sequence != nullptr) {
+        *out_sequence = 0;
+    }
+    // Because MemTableKey orders sequence DESC, seeking with snapshot_sequence lands
+    // directly on the newest entry with sequence <= snapshot_sequence for (series_id, ts).
+    const MemTableKey lookup_key{series_id, ts, snapshot_sequence};
     const Node* node = find_greater_or_equal(lookup_key, nullptr);
     if (node == nullptr) {
         return false;
     }
     if (node->key.series_id != series_id || node->key.timestamp != ts) {
         return false;
+    }
+    if (out_sequence != nullptr) {
+        *out_sequence = node->key.sequence;
     }
     if (node->type == EntryType::Delete) {
         if (is_deleted != nullptr) {

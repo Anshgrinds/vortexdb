@@ -270,6 +270,15 @@ private:
 };
 
 /**
+ * @brief Per-lookup telemetry returned by SSTableReader::get_at().
+ */
+struct SSTableLookupMetrics {
+    bool bloom_pruned{false};
+    uint64_t block_cache_hits{0};
+    uint64_t block_cache_misses{0};
+};
+
+/**
  * @brief Memory-mapped reader for SSTable v1 files with CRC32-C verification.
  */
 class SSTableReader {
@@ -291,7 +300,7 @@ public:
      */
     class Iterator {
     public:
-        explicit Iterator(const SSTableReader* reader) noexcept;
+        explicit Iterator(const SSTableReader* reader, bool fill_cache = true) noexcept;
 
         [[nodiscard]] bool valid() const noexcept {
             return data_iter_.valid() && status_.ok();
@@ -309,6 +318,8 @@ public:
         }
         [[nodiscard]] std::string_view value() const noexcept { return data_iter_.value(); }
         [[nodiscard]] EntryType entry_type() const noexcept { return data_iter_.entry_type(); }
+        [[nodiscard]] uint64_t cache_hits() const noexcept { return cache_hits_; }
+        [[nodiscard]] uint64_t cache_misses() const noexcept { return cache_misses_; }
 
     private:
         void init_sub_index_block() noexcept;
@@ -316,6 +327,9 @@ public:
         void skip_empty_data_blocks_forward() noexcept;
 
         const SSTableReader* reader_;
+        bool fill_cache_{true};
+        uint64_t cache_hits_{0};
+        uint64_t cache_misses_{0};
         BlockReader::Iterator top_index_iter_;
         std::shared_ptr<const CachedBlock> pinned_sub_index_block_;
         BlockReader current_sub_index_block_;
@@ -331,7 +345,9 @@ public:
         Status status_{Status::OK()};
     };
 
-    [[nodiscard]] Iterator new_iterator() const noexcept { return Iterator(this); }
+    [[nodiscard]] Iterator new_iterator(bool fill_cache = true) const noexcept {
+        return Iterator(this, fill_cache);
+    }
 
     /**
      * @brief Point lookup for the newest entry matching (series_id, ts).
@@ -342,6 +358,15 @@ public:
      */
     [[nodiscard]] Status get(uint64_t series_id, Timestamp ts, std::string& out_value,
                              bool* is_deleted = nullptr) const;
+
+    /**
+     * @brief MVCC point lookup for the newest entry matching (series_id, ts) with
+     *        sequence <= snapshot_sequence, reporting per-lookup Bloom & BlockCache metrics.
+     */
+    [[nodiscard]] Status get_at(uint64_t series_id, Timestamp ts, uint64_t snapshot_sequence,
+                                std::string& out_value, bool* is_deleted = nullptr,
+                                uint64_t* out_sequence = nullptr, bool fill_cache = true,
+                                SSTableLookupMetrics* out_metrics = nullptr) const;
 
     /**
      * @brief Point lookup by exact raw encoded key.
@@ -377,7 +402,9 @@ private:
     Status read_cached_block(const BlockHandle& handle,
                              bool allow_cache,
                              BlockReader& out_block,
-                             std::shared_ptr<const CachedBlock>& out_pinned) const noexcept;
+                             std::shared_ptr<const CachedBlock>& out_pinned,
+                             bool fill_cache = true,
+                             bool* out_cache_hit = nullptr) const noexcept;
 
     MMapFile file_;
     SSTableOptions options_;
