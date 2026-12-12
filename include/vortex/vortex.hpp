@@ -18,15 +18,16 @@
 #include "merge_iterator.hpp"
 #include "compaction.hpp"
 #include "query_engine.hpp"
+#include "rollup.hpp"
 #include "bitstream.hpp"
 #include "gorilla_timestamp.hpp"
 #include "gorilla_value.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.13.0";
+inline constexpr const char* VORTEX_VERSION = "0.14.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 13;
+inline constexpr int VORTEX_VERSION_MINOR = 14;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

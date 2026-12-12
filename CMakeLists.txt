@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.13.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.14.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,6 +21,7 @@ add_library(vortexdb
     src/merge_iterator.cpp
     src/compaction.cpp
     src/query_engine.cpp
+    src/rollup.cpp
     src/bitstream.cpp
     src/gorilla_timestamp.cpp
     src/gorilla_value.cpp
@@ -171,3 +172,13 @@ else()
     target_compile_options(test_query_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME QueryEngineTest COMMAND test_query_engine)
+
+# 14. Time-Series Rollup & Downsampling Aggregators Test (Day 14)
+add_executable(test_rollup tests/test_rollup.cpp)
+target_link_libraries(test_rollup PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_rollup PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_rollup PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME RollupTest COMMAND test_rollup)

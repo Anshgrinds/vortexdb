@@ -269,3 +269,25 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_size_tiered_and_multi_get_batch`
   - `test_corruption_propagation_in_get_and_scan`
   - `test_concurrent_reads_during_live_flush_and_compaction`
+
+---
+
+### 🟢 Day 14: 2026-12-12 — Time-Series Rollup & Downsampling Aggregators
+- **Status:** Completed ✅ *(Phase 2 Complete!)*
+- **Milestone:** High-Throughput Tumbling & Sliding Window Aggregators (`SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `RATE`) with $O(1)$-Amortized Two-Stack SWAG, Neumaier Summation, Gap-Fill Policies, Gorilla Stream Integration & LSM `RollupEngine`.
+- **Architectural Deliverables:**
+  - Implemented `WindowAccumulator`, `RollupBucket`, `RollupOptions`, `RollupTrace`, `RollupEngineStats`, `RollupAggregator`, `RollupQueryOptions`, and `RollupEngine` (`include/vortex/rollup.hpp`, `src/rollup.cpp`).
+  - Implemented single-pass associative monoid `WindowAccumulator` computing `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, and `RATE` (`LinearSlope` gauge derivative and Prometheus-style `CounterResetAware` monotonic counter rate) using **Neumaier compensated summation** to eliminate floating-point drift across millions of samples.
+  - Implemented zero-division tumbling window hot path (`(ts - open_bucket_start) < W`) capable of downsampling millions of datapoints in tens of milliseconds, plus overflow-safe `UINT64_MAX` saturation arithmetic.
+  - Implemented sparse pane-based sliding window aggregation (`pane_size = std::gcd(window_size, slide_interval)`) paired with an **$O(1)$-amortized Two-Stack Sliding Window Aggregation (`TwoStackSwag`)** queue and $O(1)$ empty-gap jumping across arbitrary divisible, non-divisible, and coprime `(window_size, slide_interval)` ratios.
+  - Added gap-filling policies (`FillPolicy::Skip`, `Zero`, `NaN`, `CarryForward` / LOCF), `require_full_window` range filtering, configurable `NaNPolicy` (`Ignore`, `Propagate`, `Fail`), and endian-safe numeric codecs (`Float64LE`, `Float32LE`, `AsciiDecimal`, `Custom`).
+  - Integrated `RollupEngine` directly with `QueryEngine` (`rollup_series`, `rollup_series_each`, `rollup_multi_series` under a single consistent MVCC `ReadSnapshot`, single-pass `rollup_range`, `downsample_to_memtable` materialization, and `fill_cache = false` cold-scan protection) plus direct Gorilla stream helpers (`downsample_gorilla`, `encode_rollup_gorilla`).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.14.0`.
+- **Test Suite (`tests/test_rollup.cpp`):**
+  - `test_codecs_and_window_accumulator_monoid`
+  - `test_tumbling_windows_and_fill_policies`
+  - `test_sliding_windows_and_brute_force_oracle`
+  - `test_lsm_rollup_engine_and_mvcc_isolation`
+  - `test_gorilla_compression_rollup_roundtrip`
+  - `test_error_handling_and_edge_cases`
+  - `test_subsecond_millions_datapoints_benchmark`

@@ -53,7 +53,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 13: Point Query & Range Scan Pipeline**
   - Unified `Get(key)` and `Scan(start_key, end_key)` executor.
   - Short-circuit retrieval order: MemTable $\rightarrow$ Immutable MemTable $\rightarrow$ Block Cache $\rightarrow$ SSTables.
-- [ ] **Day 14: Time-Series Rollup & Downsampling Aggregators**
+- [x] **Day 14: Time-Series Rollup & Downsampling Aggregators**
   - Tumbling and sliding window aggregators: `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `RATE`.
   - Sub-second downsampling over millions of time-series datapoints.
 
