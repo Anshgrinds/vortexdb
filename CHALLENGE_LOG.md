@@ -291,3 +291,23 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_gorilla_compression_rollup_roundtrip`
   - `test_error_handling_and_edge_cases`
   - `test_subsecond_millions_datapoints_benchmark`
+
+---
+
+### 🟢 Day 15: 2026-12-15 — Vector Embedding Storage Format & IEEE-754 FP16
+- **Status:** Completed ✅ *(Phase 3 Kickoff!)*
+- **Milestone:** 64-Byte SIMD-Aligned Fixed-Dimension Tensor Containers (`VectorSpan`, `MutableVectorSpan`, `EmbeddingVector`), Exact IEEE-754 Binary16 (FP16) Conversion Engine (50% RAM Conservation), LSM Binary Vector Codecs & Zero-Copy `MMapVectorTable` Persistence.
+- **Architectural Deliverables:**
+  - Implemented `VectorSpan`, `MutableVectorSpan`, `EmbeddingVector`, `VectorRecordHeader`, `VectorStorageStats`, `VectorTable`, and `MMapVectorTable` (`include/vortex/vector_storage.hpp`, `src/vector_storage.cpp`).
+  - Implemented exact IEEE-754-2008 round-to-nearest-ties-to-even `float32_to_float16()` and `float16_to_float32()` using C++20 `std::bit_cast` and `std::countl_zero`, accurately handling `±0.0`, subnormals, normal values, subnormal-to-normal rounding carry, `±Inf` overflow boundaries (`65504` / `65520`), and quiet NaN preservation, plus bulk `convert_fp32_to_fp16` / `convert_fp16_to_fp32` routines.
+  - Engineered `EmbeddingVector` and `VectorTable` with strict 64-byte SIMD cache-line alignment (`std::align_val_t{64}`) and zero-initialized tail padding per row so upcoming Day 16 AVX2/AVX-512/NEON kernels can perform safe aligned full-width loads without boundary hazards.
+  - Added direct `ArenaAllocator` zero-copy placement (`EmbeddingVector::allocate_in_arena`, `store_in_arena`) and canonical endian-safe, CRC32-C protected binary record serialization (`encode_vector_payload`, `inspect_vector_payload`, `decode_vector_payload`, magic `"VTXV"`) for storing embeddings directly inside `SkipListMemTable` and `SSTable`.
+  - Built contiguous dense `VectorTable` supporting O(1) `VectorId` / slot access, transparent FP32 $\leftrightarrow$ FP16 table conversion (`convert_precision`) with verified 50% payload RAM reduction telemetry, atomic `.tmp` + rename persistence (`.vtxvec` magic `"VTXVEC01"` with 64-byte header and full CRC32-C), and zero-copy 64-byte aligned `MMapVectorTable` reader backed by `MMapFile`.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.15.0`.
+- **Test Suite (`tests/test_vector_storage.cpp`):**
+  - `test_fp16_exhaustive_roundtrip_and_ieee754_edges` *(exhaustively validates all 65,536 possible FP16 bit patterns + tie-to-even boundaries)*
+  - `test_vector_span_and_embedding_vector_alignment`
+  - `test_arena_allocator_vector_placement`
+  - `test_binary_payload_and_lsm_integration`
+  - `test_vector_table_fp16_ram_savings_and_mmap_persistence`
+  - `test_high_dimensional_fp16_conversion_throughput`

@@ -22,12 +22,13 @@
 #include "bitstream.hpp"
 #include "gorilla_timestamp.hpp"
 #include "gorilla_value.hpp"
+#include "vector_storage.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.14.0";
+inline constexpr const char* VORTEX_VERSION = "0.15.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 14;
+inline constexpr int VORTEX_VERSION_MINOR = 15;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

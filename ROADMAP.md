@@ -60,9 +60,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 ---
 
 ### Phase 3: High-Dimensional Vector Search & SIMD (Days 15–21)
-- [ ] **Day 15: Vector Embedding Storage Format**
-  - Fixed-dimension float tensor structures (`VectorSpan`, `EmbeddingVector`).
-  - FP16 half-precision conversion routines for 50% RAM conservation.
+- [x] **Day 15: Vector Embedding Storage Format**
+  - Fixed-dimension float tensor structures (`VectorSpan`, `MutableVectorSpan`, `EmbeddingVector`, `VectorTable`, `MMapVectorTable`) with 64-byte SIMD alignment and zero-padded strides.
+  - Exact IEEE-754 binary16 (FP16) round-to-nearest-even conversion routines for 50% RAM conservation, CRC32-C binary payloads, and zero-copy memory-mapped `.vtxvec` persistence.
 - [ ] **Day 16: SIMD-Accelerated Distance Metrics**
   - AVX2 / SSE / NEON vectorized Euclidean ($L2$) distance.
   - AVX2 Cosine Similarity and Dot-Product distance with fallback scalar kernels.
