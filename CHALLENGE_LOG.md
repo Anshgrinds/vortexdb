@@ -311,3 +311,23 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_binary_payload_and_lsm_integration`
   - `test_vector_table_fp16_ram_savings_and_mmap_persistence`
   - `test_high_dimensional_fp16_conversion_throughput`
+
+---
+
+### 🟢 Day 16: 2026-12-16 — SIMD-Accelerated Distance Metrics
+- **Status:** Completed ✅
+- **Milestone:** Runtime CPUID-Dispatched Multi-ISA SIMD Distance Kernels (AVX2+FMA, AVX2, SSE2, ARM64 NEON, Scalar), Hardware F16C FP16/Mixed-Precision Math, and Zero-Copy Exact Top-$k$ k-NN Search Oracle.
+- **Architectural Deliverables:**
+  - Implemented `SimdBackend`, `CpuSimdFeatures`, runtime CPUID + OS XSAVE (`XCR0`) feature detection (`detect_cpu_simd_features`, `active_simd_backend`, `is_backend_supported`, `resolve_simd_backend`), and zero-warning per-function target-attribute dispatch (`include/vortex/simd_distance.hpp`, `src/simd_distance.cpp`).
+  - Built 4-way unrolled multi-accumulator vectorized kernels (32 floats/iter on AVX2+FMA / AVX2; 16 floats/iter on SSE2 & ARM64 NEON) with clean arbitrary-dimension tail handling for Euclidean ($L2^2$ / $L2$), Inner/Dot Product, L2 Norm, in-place SIMD `normalize_l2`, and **single-pass fused Cosine Similarity / Cosine Distance** (computing `dot`, `||a||²`, and `||b||²` in one cache sweep).
+  - Engineered hardware **F16C + FMA3** vectorized `FP16 × FP16` and mixed `FP32 × FP16` distance kernels (`_mm256_cvtph_ps` + `_mm256_fmadd_ps`) alongside ARM64 NEON and portable scalar fallbacks, integrated seamlessly with Day 15's `VectorSpan`.
+  - Built unified `compute_distance` / `compute_distance_checked` metric routing, 1-to-$N$ `compute_distances_batch`, and exact $O(N \log k)$ bounded max-heap `exact_knn_search` (with deterministic `VectorId` tie-breaking) operating over both in-memory `VectorTable` and zero-copy `MMapVectorTable` files.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.16.0`.
+- **Test Suite (`tests/test_simd_distance.cpp`):**
+  - `test_cpu_feature_detection_and_backend_dispatch`
+  - `test_fp32_cross_backend_parity_and_arbitrary_dimensions` *(validates 23 dimensions including non-multiples + unaligned offsets across every supported ISA against a `double` oracle)*
+  - `test_fp16_and_mixed_precision_simd_kernels`
+  - `test_l2_normalization_and_metric_equivalence`
+  - `test_vector_table_and_mmap_exact_knn_search`
+  - `test_error_handling_and_edge_cases`
+  - `test_simd_throughput_benchmark`

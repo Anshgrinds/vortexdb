@@ -63,9 +63,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 15: Vector Embedding Storage Format**
   - Fixed-dimension float tensor structures (`VectorSpan`, `MutableVectorSpan`, `EmbeddingVector`, `VectorTable`, `MMapVectorTable`) with 64-byte SIMD alignment and zero-padded strides.
   - Exact IEEE-754 binary16 (FP16) round-to-nearest-even conversion routines for 50% RAM conservation, CRC32-C binary payloads, and zero-copy memory-mapped `.vtxvec` persistence.
-- [ ] **Day 16: SIMD-Accelerated Distance Metrics**
-  - AVX2 / SSE / NEON vectorized Euclidean ($L2$) distance.
-  - AVX2 Cosine Similarity and Dot-Product distance with fallback scalar kernels.
+- [x] **Day 16: SIMD-Accelerated Distance Metrics**
+  - Runtime CPUID + OS XSAVE dispatched AVX2+FMA / AVX2 / SSE2 / ARM64 NEON / Scalar kernels (`l2_squared_distance`, `l2_distance`, `dot_product`, `inner_product_distance`, single-pass fused `cosine_similarity` / `cosine_distance`, `normalize_l2`).
+  - Hardware F16C FP16 $\times$ FP16 and mixed FP32 $\times$ FP16 kernels, 1-to-N batch distance scanning, and exact $O(N \log k)$ brute-force `exact_knn_search` over `VectorTable` and zero-copy `MMapVectorTable`.
 - [ ] **Day 17: Product Quantization (PQ) & Scalar Quantization**
   - 8-bit scalar quantization (`uint8_t` symmetric range scaling).
   - Sub-vector centroid assignment for 4x-8x memory compression.

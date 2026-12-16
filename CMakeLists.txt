@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.15.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.16.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ add_library(vortexdb
     src/gorilla_timestamp.cpp
     src/gorilla_value.cpp
     src/vector_storage.cpp
+    src/simd_distance.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -193,3 +194,13 @@ else()
     target_compile_options(test_vector_storage PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME VectorStorageTest COMMAND test_vector_storage)
+
+# 16. SIMD-Accelerated Distance Metrics Test (Day 16)
+add_executable(test_simd_distance tests/test_simd_distance.cpp)
+target_link_libraries(test_simd_distance PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_simd_distance PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_simd_distance PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME SimdDistanceTest COMMAND test_simd_distance)
