@@ -1534,7 +1534,7 @@ Status ScalarQuantizer::serialize(std::vector<uint8_t>& out) const {
         append_f32(out, offsets_[d]);
     }
 
-    const uint32_t crc = crc32c::mask(crc32c::value(out.data(), out.size()));
+    const uint32_t crc = CRC32C::mask(CRC32C::calculate(out.data(), out.size()));
     append_u32(out, crc);
     return Status::OK();
 }
@@ -1563,8 +1563,8 @@ Status ScalarQuantizer::deserialize(std::span<const uint8_t> bytes, ScalarQuanti
     }
 
     const uint32_t stored_crc = get_u32_le(bytes.data() + expected - 4);
-    const uint32_t computed_crc = crc32c::value(bytes.data(), expected - 4);
-    if (crc32c::unmask(stored_crc) != computed_crc) {
+    const uint32_t computed_crc = CRC32C::calculate(bytes.data(), expected - 4);
+    if (CRC32C::unmask(stored_crc) != computed_crc) {
         return Status::Corruption("ScalarQuantizer CRC32-C checksum mismatch");
     }
 
@@ -2005,7 +2005,7 @@ Status ScalarQuantizedTable::save(const std::filesystem::path& path) const {
         append_u64(file_buf, ts);
     }
 
-    const uint32_t crc = crc32c::mask(crc32c::value(file_buf.data(), file_buf.size()));
+    const uint32_t crc = CRC32C::mask(CRC32C::calculate(file_buf.data(), file_buf.size()));
     append_u32(file_buf, crc);
     return atomic_write_file(path, file_buf);
 }
@@ -2029,8 +2029,8 @@ Status ScalarQuantizedTable::load(
     }
     if (verify_checksum) {
         const uint32_t stored_crc = get_u32_le(bytes.data() + bytes.size() - 4);
-        const uint32_t computed_crc = crc32c::value(bytes.data(), bytes.size() - 4);
-        if (crc32c::unmask(stored_crc) != computed_crc) {
+        const uint32_t computed_crc = CRC32C::calculate(bytes.data(), bytes.size() - 4);
+        if (CRC32C::unmask(stored_crc) != computed_crc) {
             return Status::Corruption("SQ8 table file CRC32-C checksum mismatch");
         }
     }
@@ -2877,7 +2877,7 @@ Status ProductQuantizer::serialize(std::vector<uint8_t>& out) const {
         append_f32(out, v);
     }
 
-    const uint32_t crc = crc32c::mask(crc32c::value(out.data(), out.size()));
+    const uint32_t crc = CRC32C::mask(CRC32C::calculate(out.data(), out.size()));
     append_u32(out, crc);
     return Status::OK();
 }
@@ -2919,8 +2919,8 @@ Status ProductQuantizer::deserialize(std::span<const uint8_t> bytes, ProductQuan
     }
 
     const uint32_t stored_crc = get_u32_le(bytes.data() + expected - 4);
-    const uint32_t computed_crc = crc32c::value(bytes.data(), expected - 4);
-    if (crc32c::unmask(stored_crc) != computed_crc) {
+    const uint32_t computed_crc = CRC32C::calculate(bytes.data(), expected - 4);
+    if (CRC32C::unmask(stored_crc) != computed_crc) {
         return Status::Corruption("ProductQuantizer CRC32-C checksum mismatch");
     }
 
@@ -3270,7 +3270,7 @@ Status ProductQuantizedTable::save(const std::filesystem::path& path) const {
         append_u64(file_buf, ts);
     }
 
-    const uint32_t crc = crc32c::mask(crc32c::value(file_buf.data(), file_buf.size()));
+    const uint32_t crc = CRC32C::mask(CRC32C::calculate(file_buf.data(), file_buf.size()));
     append_u32(file_buf, crc);
     return atomic_write_file(path, file_buf);
 }
@@ -3294,8 +3294,8 @@ Status ProductQuantizedTable::load(
     }
     if (verify_checksum) {
         const uint32_t stored_crc = get_u32_le(bytes.data() + bytes.size() - 4);
-        const uint32_t computed_crc = crc32c::value(bytes.data(), bytes.size() - 4);
-        if (crc32c::unmask(stored_crc) != computed_crc) {
+        const uint32_t computed_crc = CRC32C::calculate(bytes.data(), bytes.size() - 4);
+        if (CRC32C::unmask(stored_crc) != computed_crc) {
             return Status::Corruption("PQ table file CRC32-C checksum mismatch");
         }
     }
