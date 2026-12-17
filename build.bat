@@ -24,7 +24,7 @@ if not exist "!VCVARS!" (
 :: Create output directory
 if not exist "bin" mkdir "bin"
 
-set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp"
+set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp"
 
 echo [INFO] Compiling test_arena (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
@@ -191,118 +191,135 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_quantization (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% tests\test_quantization.cpp ^
+    /Fe:bin\test_quantization.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_quantization compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/16] Arena Allocator Test:
+echo [TEST 1/17] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/16] Memory-Mapped File Test:
+echo [TEST 2/17] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/16] WAL & CRC32-C Test:
+echo [TEST 3/17] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 4/16] SkipList MemTable Test:
+echo [TEST 4/17] SkipList MemTable Test:
 bin\test_memtable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_memtable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 5/16] Flush Coordinator Test:
+echo [TEST 5/17] Flush Coordinator Test:
 bin\test_flush_coordinator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 6/16] SSTable v1 Test:
+echo [TEST 6/17] SSTable v1 Test:
 bin\test_sstable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_sstable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 7/16] Bloom Filter & Two-Level Index Test:
+echo [TEST 7/17] Bloom Filter & Two-Level Index Test:
 bin\test_bloom_and_two_level_index.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_bloom_and_two_level_index execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 8/16] Gorilla Timestamp Compression Test:
+echo [TEST 8/17] Gorilla Timestamp Compression Test:
 bin\test_gorilla_timestamp.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_timestamp execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 9/16] Gorilla IEEE-754 Value Compression Test:
+echo [TEST 9/17] Gorilla IEEE-754 Value Compression Test:
 bin\test_gorilla_value.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_value execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 10/16] SSTable Block Cache (LRU / 2Q) Test:
+echo [TEST 10/17] SSTable Block Cache (LRU / 2Q) Test:
 bin\test_block_cache.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_block_cache execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 11/16] Multi-Way SSTable Merge Iterator Test:
+echo [TEST 11/17] Multi-Way SSTable Merge Iterator Test:
 bin\test_merge_iterator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_merge_iterator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 12/16] Levelled Compaction Engine Test:
+echo [TEST 12/17] Levelled Compaction Engine Test:
 bin\test_compaction.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_compaction execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 13/16] Point Query ^& Range Scan Pipeline Test:
+echo [TEST 13/17] Point Query ^& Range Scan Pipeline Test:
 bin\test_query_engine.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_query_engine execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 14/16] Time-Series Rollup ^& Downsampling Aggregators Test:
+echo [TEST 14/17] Time-Series Rollup ^& Downsampling Aggregators Test:
 bin\test_rollup.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_rollup execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 15/16] Vector Embedding Storage Format ^& FP16 Test:
+echo [TEST 15/17] Vector Embedding Storage Format ^& FP16 Test:
 bin\test_vector_storage.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_vector_storage execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 16/16] SIMD-Accelerated Distance Metrics Test:
+echo [TEST 16/17] SIMD-Accelerated Distance Metrics Test:
 bin\test_simd_distance.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_simd_distance execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 17/17] Product ^& Scalar Quantization Test:
+bin\test_quantization.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_quantization execution failed!
     exit /b %ERRORLEVEL%
 )
 

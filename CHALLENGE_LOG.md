@@ -331,3 +331,25 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_vector_table_and_mmap_exact_knn_search`
   - `test_error_handling_and_edge_cases`
   - `test_simd_throughput_benchmark`
+
+---
+
+### 🟢 Day 17: 2026-12-17 — Product Quantization (PQ) & 8-Bit Scalar Quantization (SQ8)
+- **Status:** Completed ✅
+- **Milestone:** SIMD-Accelerated 8-Bit Scalar Quantization (4x Compression), Sub-Vector K-Means++ Product Quantization (4x–32x+ Compression), $O(M)$ Lookup-Table ADC / SDC Search, Two-Stage Exact Re-Ranking & CRC32-C Persistence.
+- **Architectural Deliverables:**
+  - Implemented `ScalarQuantizer`, `ScalarQuantizerConfig`, `ScalarQuantizedTable`, `ProductQuantizer`, `ProductQuantizerConfig`, `ProductQuantizerTrainingStats`, `PqDistanceTable`, `ProductQuantizedTable`, and `QuantizationStats` (`include/vortex/quantization.hpp`, `src/quantization.cpp`).
+  - Engineered 8-bit Scalar Quantization (**SQ8**) supporting both **Symmetric** zero-centered scaling (`code 128 == exact 0.0f`, `[-M, +M] -> [1, 255]`) and **Asymmetric** min-max affine scaling (`[min, max] -> [0, 255]`), per-dimension or global range tracking, outlier-resistant `std::nth_element` quantile clipping, and exact **4.0x** payload compression over FP32.
+  - Built runtime CPUID-dispatched SIMD SQ8 Asymmetric Distance Computation (ADC) kernels (**AVX2+FMA**, **AVX2**, pure **SSE2**, **ARM64 NEON**, and **Scalar**) unpacking `uint8_t` codes on the fly for `L2Distance`, `DotProduct`, and single-pass `CosineSimilarity`, plus code-to-code Symmetric Distance Computation (SDC).
+  - Engineered Product Quantization (**PQ**) partitioning $D$-dimensional vectors into $M$ orthogonal subspaces trained via deterministic SplitMix64 **K-Means++** seeding, Lloyd's iterative refinement, double-precision centroid accumulation, and Faiss-style empty-cluster splitting. Supports both **8-bit** (`Ks = 256`, 1 byte/subspace) and nibble-packed **4-bit** (`Ks = 16`, 2 subspaces/byte) codes achieving **4x–32x+** memory compression.
+  - Built precomputed $M \times K_s$ `PqDistanceTable` LUTs for 4-way unrolled $O(M)$ ADC search across all three metrics (including exact zero-decode Cosine ADC via precomputed orthogonal centroid squared norms), optional $M \times K_s \times K_s$ SDC tables, Day 18 IVF-PQ ready residual codecs (`encode_residual` / `decode_residual`), and two-stage `search_and_rerank()` over `VectorTable` and zero-copy `MMapVectorTable`.
+  - Implemented endian-safe, atomically written, CRC32-C checksummed binary serialization for standalone quantizers and dense compressed tables (`.vtxsq8` / `.vtxpq`).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, and `ROADMAP.md` to version `0.17.0`.
+- **Test Suite (`tests/test_quantization.cpp`):**
+  - `test_sq8_symmetric_and_asymmetric_accuracy`
+  - `test_sq8_simd_adc_cross_backend_parity`
+  - `test_pq_kmeans_compression_and_adc_oracle`
+  - `test_sq8_and_pq_recall_and_reranking`
+  - `test_binary_persistence_and_corruption_detection`
+  - `test_error_handling_and_edge_cases`
+  - `test_quantization_throughput_and_memory_summary`

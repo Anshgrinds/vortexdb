@@ -24,12 +24,13 @@
 #include "gorilla_value.hpp"
 #include "vector_storage.hpp"
 #include "simd_distance.hpp"
+#include "quantization.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.16.0";
+inline constexpr const char* VORTEX_VERSION = "0.17.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 16;
+inline constexpr int VORTEX_VERSION_MINOR = 17;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex
