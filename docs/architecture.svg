@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720" role="img" aria-label="VortexDB C++20 Embedded Time-Series and Vector Search Architecture">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accentCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="accentEmerald" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="accentViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="accentAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <style>
+      .title { font: 700 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #F8FAFC; }
+      .subtitle { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #94A3B8; }
+      .section { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: 1.1px; fill: #CBD5E1; }
+      .card-title { font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #F8FAFC; }
+      .card-sub { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #94A3B8; }
+      .mono { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #E2E8F0; }
+      .pill { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #F8FAFC; }
+      .stat-val { font: 700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #F8FAFC; }
+      .stat-lbl { font: 500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #94A3B8; }
+      .bar-lbl { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #CBD5E1; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="720" rx="18" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1118" height="718" rx="17" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Subtle dot grid -->
+  <g fill="#1E293B" opacity="0.45">
+    <circle cx="40" cy="40" r="1.2"/><circle cx="1080" cy="40" r="1.2"/>
+    <circle cx="40" cy="680" r="1.2"/><circle cx="1080" cy="680" r="1.2"/>
+  </g>
+
+  <!-- Header -->
+  <rect x="36" y="30" width="6" height="44" rx="3" fill="url(#accentCyan)"/>
+  <text x="54" y="54" class="title">VortexDB</text>
+  <text x="188" y="53" class="pill" fill="#38BDF8">v0.17.0  •  C++20  •  0 External Dependencies</text>
+  <text x="54" y="74" class="subtitle">Embedded Time-Series &amp; High-Dimensional Vector Search Engine  —  Day 17 / 30 Systems Sprint</text>
+
+  <!-- Header right badges -->
+  <rect x="815" y="34" width="269" height="36" rx="10" fill="#0B1324" stroke="#10B981" stroke-opacity="0.5"/>
+  <circle cx="835" cy="52" r="5" fill="#10B981"/>
+  <text x="850" y="56" class="mono" fill="#A7F3D0">CI: 17/17 CTest Passed (0.89s)</text>
+
+  <!-- Layer 1: Query & Rollup Execution -->
+  <rect x="36" y="96" width="1048" height="82" rx="12" fill="#0D1526" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="36" y="96" width="1048" height="4" rx="2" fill="url(#accentCyan)"/>
+  <text x="56" y="122" class="section" fill="#38BDF8">UNIFIED QUERY &amp; EXECUTION LAYER</text>
+  <text x="56" y="146" class="card-title">QueryEngine  •  RollupEngine  •  Exact &amp; Two-Stage Quantized k-NN</text>
+  <text x="56" y="166" class="card-sub">MVCC ReadSnapshot  •  Short-Circuit Get/MultiGet/Scan  •  O(1) Two-Stack SWAG Rollups  •  Top-k Max-Heap &amp; Re-Ranking</text>
+
+  <!-- Arrows down from Layer 1 -->
+  <line x1="295" y1="178" x2="295" y2="206" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="825" y1="178" x2="825" y2="206" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 2 Left: Time-Series Engine -->
+  <rect x="36" y="210" width="510" height="156" rx="12" fill="#0D1526" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="36" y="210" width="510" height="4" rx="2" fill="url(#accentEmerald)"/>
+  <text x="56" y="236" class="section" fill="#34D399">TIME-SERIES COMPRESSION &amp; AGGREGATION</text>
+
+  <rect x="54" y="250" width="228" height="48" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="68" y="270" class="mono" fill="#6EE7B7">Gorilla Timestamps</text>
+  <text x="68" y="288" class="card-sub">Delta-of-deltas bit-packing</text>
+
+  <rect x="298" y="250" width="230" height="48" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="312" y="270" class="mono" fill="#6EE7B7">Gorilla IEEE-754 XOR</text>
+  <text x="312" y="288" class="card-sub">&gt;90% telemetry compression</text>
+
+  <rect x="54" y="308" width="474" height="44" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="68" y="328" class="mono" fill="#E2E8F0">Tumbling &amp; Sliding Windows (Two-Stack SWAG)</text>
+  <text x="68" y="344" class="card-sub">Neumaier SUM / AVG / MIN / MAX / COUNT / RATE  •  Gap-fill &amp; counter resets</text>
+
+  <!-- Layer 2 Right: Vector Search Engine -->
+  <rect x="574" y="210" width="510" height="156" rx="12" fill="#0D1526" stroke="#8B5CF6" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="574" y="210" width="510" height="4" rx="2" fill="url(#accentViolet)"/>
+  <text x="594" y="236" class="section" fill="#C4B5FD">SIMD VECTOR &amp; QUANTIZATION ENGINE</text>
+
+  <rect x="592" y="250" width="228" height="48" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="606" y="270" class="mono" fill="#DDD6FE">Multi-ISA SIMD Kernels</text>
+  <text x="606" y="288" class="card-sub">AVX2+FMA • F16C • SSE2 • NEON</text>
+
+  <rect x="836" y="250" width="230" height="48" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="850" y="270" class="mono" fill="#DDD6FE">FP16 &amp; 64B Tensor Store</text>
+  <text x="850" y="288" class="card-sub">Exact Binary16 • MMapVectorTable</text>
+
+  <rect x="592" y="308" width="474" height="44" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="606" y="328" class="mono" fill="#E2E8F0">SQ8 (4x) &amp; K-Means++ Product Quantization (4x–64x)</text>
+  <text x="606" y="344" class="card-sub">SIMD ADC/SDC LUT Search  •  4-bit &amp; 8-bit Codes  •  Exact Two-Stage Re-Rank</text>
+
+  <!-- Arrows down from Layer 2 -->
+  <line x1="295" y1="366" x2="295" y2="394" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="825" y1="366" x2="825" y2="394" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: LSM Storage Core -->
+  <rect x="36" y="398" width="1048" height="148" rx="12" fill="#0D1526" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="36" y="398" width="1048" height="4" rx="2" fill="url(#accentAmber)"/>
+  <text x="56" y="424" class="section" fill="#FCD34D">LSM-TREE MEMORY &amp; PERSISTENT STORAGE CORE</text>
+
+  <rect x="54" y="438" width="244" height="92" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="68" y="460" class="mono" fill="#FDE68A">Arena + SkipList MemTable</text>
+  <text x="68" y="480" class="card-sub">• 64B cache-line bump allocator</text>
+  <text x="68" y="498" class="card-sub">• Lock-free concurrent readers</text>
+  <text x="68" y="516" class="card-sub">• Background FlushCoordinator</text>
+
+  <rect x="312" y="438" width="244" height="92" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="326" y="460" class="mono" fill="#FDE68A">Append-Only WAL</text>
+  <text x="326" y="480" class="card-sub">• Slicing-by-8 CRC32-C framing</text>
+  <text x="326" y="498" class="card-sub">• Torn-write tail truncation</text>
+  <text x="326" y="516" class="card-sub">• FlushFileBuffers / fdatasync</text>
+
+  <rect x="570" y="438" width="244" height="92" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="584" y="460" class="mono" fill="#FDE68A">SSTables + 2Q Block Cache</text>
+  <text x="584" y="480" class="card-sub">• Prefix-compressed blocks</text>
+  <text x="584" y="498" class="card-sub">• MurmurHash3 Bloom (≤1% FPR)</text>
+  <text x="584" y="516" class="card-sub">• Striped LRU/2Q + 2-level index</text>
+
+  <rect x="828" y="438" width="238" height="92" rx="8" fill="#111C33" stroke="#1E293B"/>
+  <text x="842" y="460" class="mono" fill="#FDE68A">Compaction + Native MMap</text>
+  <text x="842" y="480" class="card-sub">• k-Way min-heap MergeIterator</text>
+  <text x="842" y="498" class="card-sub">• Levelled &amp; STCS + I/O pacing</text>
+  <text x="842" y="516" class="card-sub">• Zero-copy Win32 / POSIX mmap</text>
+
+  <!-- Layer 4: Vector Footprint Compression Chart + Verified CI Strip -->
+  <rect x="36" y="566" width="668" height="122" rx="12" fill="#0B1222" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="56" y="590" class="section" fill="#94A3B8">128-D VECTOR FOOTPRINT BY STORAGE CODEC (BYTES / VECTOR)</text>
+
+  <!-- Bar 1: FP32 -->
+  <text x="56" y="615" class="bar-lbl">FP32 Baseline</text>
+  <rect x="174" y="604" width="420" height="14" rx="4" fill="#334155"/>
+  <rect x="174" y="604" width="420" height="14" rx="4" fill="#475569"/>
+  <text x="604" y="615" class="mono" fill="#CBD5E1">512 B (1×)</text>
+
+  <!-- Bar 2: FP16 -->
+  <text x="56" y="636" class="bar-lbl">IEEE-754 FP16</text>
+  <rect x="174" y="625" width="420" height="14" rx="4" fill="#1E293B"/>
+  <rect x="174" y="625" width="210" height="14" rx="4" fill="#06B6D4"/>
+  <text x="394" y="636" class="mono" fill="#67E8F9">256 B (2×)</text>
+
+  <!-- Bar 3: SQ8 -->
+  <text x="56" y="657" class="bar-lbl">SQ8 (8-bit)</text>
+  <rect x="174" y="646" width="420" height="14" rx="4" fill="#1E293B"/>
+  <rect x="174" y="646" width="105" height="14" rx="4" fill="#8B5CF6"/>
+  <text x="289" y="657" class="mono" fill="#C4B5FD">128 B (4×)</text>
+
+  <!-- Bar 4: PQ8 / PQ4 -->
+  <text x="56" y="678" class="bar-lbl">PQ (M=16)</text>
+  <rect x="174" y="667" width="420" height="14" rx="4" fill="#1E293B"/>
+  <rect x="174" y="667" width="18" height="14" rx="4" fill="#10B981"/>
+  <text x="202" y="678" class="mono" fill="#6EE7B7">16 B (32×, 8-bit)  •  8 B (64×, 4-bit)</text>
+
+  <!-- Right summary stats card -->
+  <rect x="722" y="566" width="362" height="122" rx="12" fill="#0B1222" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="742" y="590" class="section" fill="#94A3B8">VERIFIED CI MATRIX (GITHUB ACTIONS)</text>
+
+  <text x="742" y="628" class="stat-val" fill="#34D399">6 / 6</text>
+  <text x="742" y="646" class="stat-lbl">OS × Build Targets</text>
+  <text x="742" y="668" class="card-sub">Win • Linux • macOS</text>
+
+  <line x1="898" y1="604" x2="898" y2="672" stroke="#1E293B" stroke-width="1.5"/>
+
+  <text x="916" y="628" class="stat-val" fill="#38BDF8">17 / 17</text>
+  <text x="916" y="646" class="stat-lbl">Unit &amp; Stress Suites</text>
+  <text x="916" y="668" class="card-sub">41 C++20 headers/src</text>
+</svg>

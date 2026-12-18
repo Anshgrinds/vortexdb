@@ -4,10 +4,11 @@
 > *Engineered for ultra-low-latency sensor telemetry, edge robotics, real-time audio/visual embeddings, and high-frequency IoT pipelines.*
 
 [![VortexDB CI](https://github.com/Anshgrinds/vortexdb/actions/workflows/ci.yml/badge.svg)](https://github.com/Anshgrinds/vortexdb/actions)
+[![Release](https://img.shields.io/github/v/release/Anshgrinds/vortexdb?color=06b6d4)](https://github.com/Anshgrinds/vortexdb/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![C++: 20](https://img.shields.io/badge/C%2B%2B-20-purple.svg)](https://en.cppreference.com/w/cpp/20)
 [![Zero External Dependencies](https://img.shields.io/badge/dependencies-0%20external-brightgreen.svg)](CMakeLists.txt)
-[![30-Day Project](https://img.shields.io/badge/challenge-30%20Days%20Engineering-orange.svg)](ROADMAP.md)
+[![30-Day Project](https://img.shields.io/badge/challenge-Day%2017%20%2F%2030-orange.svg)](ROADMAP.md)
 
 ---
 
@@ -27,41 +28,9 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 
 ## 🏛️ Architecture Overview
 
-```
-+-------------------------------------------------------------------------+
-|                           VortexDB Query API                           |
-|       (Point Lookups, Range Scans, Metric Rollups, Vector k-NN)        |
-+------------------------------------+------------------------------------+
-                                     |
-                                     v
-+-------------------------------------------------------------------------+
-|                        Hybrid Query Execution Planner                   |
-+-------------------+---------------------------------+-------------------+
-                    |                                 |
-                    v                                 v
-+---------------------------------------+ +-------------------------------+
-|         Time-Series Engine            | |      Vector Search Engine     |
-| - Gorilla Timestamp Bit-Packing       | | - HNSW Proximity Graph        |
-| - IEEE-754 XOR Float Compression      | | - Product Quantization (PQ)   |
-| - Sliding Window Rollups (Avg/Max/Min)| | - SIMD Distance (AVX2/NEON)   |
-+-------------------+-------------------+ +---------------+---------------+
-                    |                                     |
-                    +------------------+------------------+
-                                       |
-                                       v
-+-------------------------------------------------------------------------+
-|                       Memory & Storage Layer                            |
-| +---------------------------------------------------------------------+ |
-| | Arena Allocator: 64-byte aligned O(1) contiguous bump allocation   | |
-| +---------------------------------------------------------------------+ |
-| | MemTable: Lock-free SkipList with concurrent epoch reclamation       | |
-| +---------------------------------------------------------------------+ |
-| | WAL: Append-Only Write-Ahead-Log with CRC32-C integrity             | |
-| +---------------------------------------------------------------------+ |
-| | SSTables: Multi-level persistent blocks with 2-level Bloom filter   | |
-| +---------------------------------------------------------------------+ |
-+-------------------------------------------------------------------------+
-```
+![VortexDB C++20 Architecture and Vector Quantization Footprint](docs/architecture.svg)
+
+> All **17 CTest suites** pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds (`0.89s` total runtime on Ubuntu Release).
 
 ---
 
