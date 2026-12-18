@@ -374,3 +374,24 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_ivf_pq_binary_persistence_and_corruption_detection`
   - `test_ivf_pq_error_handling_and_edge_cases`
   - `test_ivf_pq_throughput_pruning_and_compression_summary`
+
+---
+
+### 🟢 Day 19: 2026-12-18 — HNSW (Hierarchical Navigable Small World) Graph v1
+- **Status:** Completed ✅
+- **Milestone:** Multi-Layer Proximity Graph Construction (`HnswIndex`) with Probabilistic Layer Assignment, RNG Diversity Heuristic Edge Selection, Small-World Clustering & Path-Length Diagnostics, Thread-Safe Concurrent Search & Atomic `.vtxhnsw` Persistence.
+- **Architectural Deliverables:**
+  - Implemented `HnswIndex`, `HnswConfig`, `HnswSearchParams`, `HnswSearchTrace`, and `HnswGraphMetrics` (`include/vortex/hnsw.hpp`, `src/hnsw.cpp`).
+  - Engineered Malkov & Yashunin (2018) multi-layer HNSW graph construction with deterministic SplitMix64 probabilistic layer sampling ($l = \lfloor -\ln(U) \cdot m_L \rfloor$, $m_L = 1 / \ln(M)$, capped at `HNSW_MAX_LEVEL_CAP = 32`), greedy top-down upper-layer descent, and `ef_construction` beam candidate discovery.
+  - Implemented both **Algorithm 4 (`SELECT-NEIGHBORS-HEURISTIC`)** — Relative Neighborhood Graph (RNG) angular diversity pruning with optional 1-hop `extend_candidates` and `keep_pruned_connections` backfill — and **Algorithm 3 (`SELECT-NEIGHBORS-SIMPLE`)**, alongside bidirectional reverse linking with degree-capped heuristic shrinking (`max_m0 = 2 * max_m` on Layer 0, `max_m` on upper layers).
+  - Designed cache-friendly flat contiguous Layer-0 adjacency (`level0_links_`), sparse upper-layer storage allocated exclusively for promoted nodes, 64-byte SIMD-aligned internal `VectorTable` storage supporting both **FP32** and **FP16** (50% RAM reduction via F16C/NEON), and a mutex-guarded generation-stamped `VisitedListPool` providing $O(1)$ reset and lock-free concurrent reader scalability.
+  - Added full graph lifecycle mutations (`mark_deleted`, `unmark_deleted`, geometric re-insertion `update`, deleted-bridge traversal preserving connectivity even when `entry_point` is soft-deleted), `compute_graph_metrics()` computing exact Watts-Strogatz Layer-0 local clustering coefficient, sampled BFS shortest-path length, reachability, and strict degree/deduplication invariant checks, plus atomic CRC32-C checksummed `.vtxhnsw` persistence with deterministic RNG continuation.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.19.0`.
+- **Test Suite (`tests/test_hnsw.cpp`):**
+  - `test_probabilistic_layer_distribution_and_invariants`
+  - `test_heuristic_vs_simple_edge_selection_and_small_world_metrics`
+  - `test_hnsw_multi_metric_and_fp16_storage_recall`
+  - `test_hnsw_soft_delete_undelete_and_geometric_update`
+  - `test_hnsw_concurrent_reader_thread_safety`
+  - `test_hnsw_binary_persistence_and_corruption_detection`
+  - `test_hnsw_error_handling_edges_and_construction_benchmark`

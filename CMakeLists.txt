@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.18.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.19.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ add_library(vortexdb
     src/simd_distance.cpp
     src/quantization.cpp
     src/ivf_pq.cpp
+    src/hnsw.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -226,3 +227,13 @@ else()
     target_compile_options(test_ivf_pq PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME IvfPqTest COMMAND test_ivf_pq)
+
+# 19. HNSW Multi-Layer Proximity Graph v1 Test (Day 19)
+add_executable(test_hnsw tests/test_hnsw.cpp)
+target_link_libraries(test_hnsw PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_hnsw PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_hnsw PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME HnswGraphTest COMMAND test_hnsw)

@@ -72,9 +72,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 18: Inverted File Index (IVF-PQ)**
   - Deterministic K-Means++ Voronoi cell partitioner (`CoarseQuantizer`) with spherical K-Means support for Cosine embeddings, Faiss-style empty-cluster splitting, imbalance telemetry, and SIMD top-`nprobe` cell selection.
   - Two-level `IvfPqIndex` pairing Voronoi coarse routing (pruning 90%+ of candidate vectors) with contiguous per-cell residual/raw 4-bit & 8-bit `ProductQuantizer` lists, $O(M)$ zero-decode ADC across L2/DotProduct/Cosine, $O(1)$ swap-and-pop deletion, two-stage `VectorTable`/`MMapVectorTable` exact re-ranking, and atomic CRC32-C `.vtxivfpq` persistence.
-- [ ] **Day 19: HNSW (Hierarchical Navigable Small World) Graph v1**
-  - Multi-layer proximity graph construction with probabilistic layer assignment.
-  - Heuristic edge selection maintaining small-world clustering coefficients.
+- [x] **Day 19: HNSW (Hierarchical Navigable Small World) Graph v1**
+  - Multi-layer proximity graph (`HnswIndex`) with deterministic SplitMix64 exponential level assignment ($l = \lfloor -\ln(U) \cdot m_L \rfloor$), flat cache-aligned Layer-0 adjacency (`max_m0 = 2*M`), sparse upper layers, and 64-byte SIMD-aligned FP32/FP16 vector storage (`VectorTable`).
+  - Relative Neighborhood Graph (RNG) diversity heuristic (`SELECT-NEIGHBORS-HEURISTIC`, optional candidate extension & pruned-edge backfill) maintaining small-world Watts-Strogatz clustering coefficients & logarithmic path lengths, thread-safe concurrent search via generation-stamped `VisitedListPool`, soft-delete/update lifecycle, and atomic CRC32-C `.vtxhnsw` persistence.
 - [ ] **Day 20: HNSW Greedy Beam Search**
   - Top-$k$ nearest neighbor query routing through multi-layer entry points.
   - Recall@k benchmark suite testing against standard SIFT/GloVe datasets.
