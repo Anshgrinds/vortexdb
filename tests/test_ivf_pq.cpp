@@ -734,7 +734,7 @@ void test_ivf_pq_throughput_pruning_and_compression_summary() {
 
     constexpr uint32_t dims = 128;
     constexpr size_t n = 1600;
-    constexpr uint32_t nlist = 48;
+    constexpr uint32_t nlist = 64;
     constexpr size_t k = 10;
 
     VectorTable exact;
@@ -747,7 +747,7 @@ void test_ivf_pq_throughput_pruning_and_compression_summary() {
     cfg.bits_per_code = 8;
     cfg.metric = MetricType::L2Distance;
     cfg.by_residual = true;
-    cfg.default_nprobe = 3; // 3 / 48 = 6.25% lists probed => ~93.75% pruned!
+    cfg.default_nprobe = 3; // 3 / 64 = 4.69% lists probed => ~95% candidate space pruned
     cfg.coarse_kmeans_iterations = 12;
     cfg.pq_kmeans_iterations = 8;
     cfg.seed = 1815;
@@ -760,32 +760,42 @@ void test_ivf_pq_throughput_pruning_and_compression_summary() {
     VORTEX_CHECK(st.vector_count == n);
     VORTEX_CHECK(std::abs(st.compression_ratio - 32.0) < 1e-9);
 
-    const VectorSpan q = exact.get_by_slot(77);
-    std::vector<VectorSearchResult> truth;
+    constexpr size_t num_queries = 25;
+    std::vector<std::vector<VectorSearchResult>> truths(num_queries);
     std::vector<VectorSearchResult> approx;
-    IvfPqSearchTrace trace{};
 
     const auto t0 = std::chrono::steady_clock::now();
-    for (int r = 0; r < 25; ++r) {
-        VORTEX_CHECK(exact_knn_search(exact, q, k, MetricType::L2Distance, truth).ok());
+    for (size_t qi = 0; qi < num_queries; ++qi) {
+        const VectorSpan q = exact.get_by_slot((qi * 61) % n);
+        VORTEX_CHECK(exact_knn_search(exact, q, k, MetricType::L2Distance, truths[qi]).ok());
     }
     const auto t1 = std::chrono::steady_clock::now();
-    for (int r = 0; r < 25; ++r) {
+
+    double pruned_sum = 0.0;
+    double recall_sum = 0.0;
+    for (size_t qi = 0; qi < num_queries; ++qi) {
+        const VectorSpan q = exact.get_by_slot((qi * 61) % n);
+        IvfPqSearchTrace trace{};
         VORTEX_CHECK(idx.search(q, k, approx, {}, &trace).ok());
+        pruned_sum += trace.pruned_fraction;
+        recall_sum += compute_recall_at_k(truths[qi], approx);
     }
     const auto t2 = std::chrono::steady_clock::now();
 
-    const double exact_ms = std::chrono::duration<double, std::milli>(t1 - t0).count() / 25.0;
-    const double ivf_ms = std::chrono::duration<double, std::milli>(t2 - t1).count() / 25.0;
-    const double recall = compute_recall_at_k(truth, approx);
+    const double exact_ms =
+        std::chrono::duration<double, std::milli>(t1 - t0).count() / static_cast<double>(num_queries);
+    const double ivf_ms =
+        std::chrono::duration<double, std::milli>(t2 - t1).count() / static_cast<double>(num_queries);
+    const double avg_pruned = pruned_sum / static_cast<double>(num_queries);
+    const double avg_recall = recall_sum / static_cast<double>(num_queries);
 
-    VORTEX_CHECK(trace.pruned_fraction >= 0.90);
+    VORTEX_CHECK(avg_pruned >= 0.90);
 
     std::cout << "  [PASS] test_ivf_pq_throughput_pruning_and_compression_summary ("
               << "ISA=" << simd_backend_name(active_simd_backend())
               << ", ratio=" << std::fixed << std::setprecision(1) << st.compression_ratio << "x"
-              << ", pruned=" << (trace.pruned_fraction * 100.0) << "%"
-              << ", recall@10=" << std::setprecision(2) << recall
+              << ", pruned=" << (avg_pruned * 100.0) << "%"
+              << ", recall@10=" << std::setprecision(2) << avg_recall
               << ", exact=" << std::setprecision(3) << exact_ms << " ms"
               << ", ivf_pq=" << ivf_ms << " ms"
               << ", train=" << std::setprecision(1) << train_st.total_training_time_ms << " ms)"
