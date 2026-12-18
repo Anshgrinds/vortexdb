@@ -353,3 +353,24 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_binary_persistence_and_corruption_detection`
   - `test_error_handling_and_edge_cases`
   - `test_quantization_throughput_and_memory_summary`
+
+---
+
+### 🟢 Day 18: 2026-12-18 — Inverted File Index (IVF-PQ)
+- **Status:** Completed ✅
+- **Milestone:** Deterministic K-Means++ Voronoi Cell Partitioner (`CoarseQuantizer`), Residual & Raw Inverted File Product Quantization (`IvfPqIndex`) Pruning 90%+ of Candidate Vectors, Exact Zero-Decode Residual ADC Across All Metrics & Atomic `.vtxivfpq` Persistence.
+- **Architectural Deliverables:**
+  - Implemented `CoarseQuantizer`, `CoarseQuantizerConfig`, `CoarseQuantizerTrainingStats`, `CoarseCellHit`, `IvfPqConfig`, `IvfPqTrainingStats`, `IvfPqSearchParams`, `IvfPqSearchTrace`, `IvfPqStats`, and `IvfPqIndex` (`include/vortex/ivf_pq.hpp`, `src/ivf_pq.cpp`).
+  - Built deterministic SplitMix64 **K-Means++** Voronoi clustering with Algorithm R training subsampling, double-precision Lloyd accumulation, **spherical K-Means** centroid normalization for `CosineSimilarity`, Faiss-style highest-inertia empty-cluster splitting, imbalance factor diagnostics, and SIMD-dispatched `find_nearest_cells(nprobe)`.
+  - Engineered two-level `IvfPqIndex` combining coarse Voronoi cell partitioning with contiguous per-cell inverted lists storing 8-bit (`Ks = 256`) or nibble-packed 4-bit (`Ks = 16`) residual (`x - c_l`) or raw Product Quantization codes from Day 17's `ProductQuantizer`.
+  - Derived and implemented exact zero-decode $O(M)$ Asymmetric Distance Computation (ADC) across all three metrics: per-cell residual L2 LUT (`||(q - c_l) - r_hat||^2`), query-invariant DotProduct LUT (`-(q . c_l) + sum_m -(q^(m) . C_m[k_m])`), and exact non-negative residual Cosine ADC (`||c_l^(m) + C_m[k]||^2` per-cell norm tables with zero catastrophic cancellation).
+  - Added $O(1)$ swap-and-pop `remove(VectorId)`, atomic cross-cell `update(VectorId, vec)`, per-query `IvfPqSearchTrace` proving 90%+ candidate-space pruning, two-stage `search_and_rerank()` against both `VectorTable` and zero-copy `MMapVectorTable`, and atomic CRC32-C checksummed `.vtxivfpq` binary persistence.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.18.0`.
+- **Test Suite (`tests/test_ivf_pq.cpp`):**
+  - `test_coarse_quantizer_voronoi_clustering_and_pruning`
+  - `test_ivf_pq_adc_oracle_all_metrics_and_modes`
+  - `test_ivf_pq_90_percent_pruning_and_recall_tradeoff`
+  - `test_ivf_pq_mutations_remove_update_and_reconstruct`
+  - `test_ivf_pq_binary_persistence_and_corruption_detection`
+  - `test_ivf_pq_error_handling_and_edge_cases`
+  - `test_ivf_pq_throughput_pruning_and_compression_summary`

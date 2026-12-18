@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.17.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.18.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ add_library(vortexdb
     src/vector_storage.cpp
     src/simd_distance.cpp
     src/quantization.cpp
+    src/ivf_pq.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -215,3 +216,13 @@ else()
     target_compile_options(test_quantization PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME QuantizationTest COMMAND test_quantization)
+
+# 18. Inverted File Index (IVF-PQ) Test (Day 18)
+add_executable(test_ivf_pq tests/test_ivf_pq.cpp)
+target_link_libraries(test_ivf_pq PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_ivf_pq PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_ivf_pq PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME IvfPqTest COMMAND test_ivf_pq)

@@ -69,9 +69,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 17: Product Quantization (PQ) & Scalar Quantization**
   - 8-bit scalar quantization (`ScalarQuantizer`, `ScalarQuantizedTable`) with symmetric zero-centered and asymmetric affine range scaling, outlier-resistant quantile clipping, SIMD-dispatched ADC (`AVX2+FMA`/`AVX2`/`SSE2`/`NEON`/`Scalar`), and 4x memory compression.
   - Sub-vector Product Quantization (`ProductQuantizer`, `ProductQuantizedTable`) with deterministic K-Means++ codebook training, 8-bit (`Ks=256`) and nibble-packed 4-bit (`Ks=16`) codes for 4x–32x+ compression, $O(M)$ precomputed LUT ADC / SDC search, exact SIMD re-ranking, IVF-PQ residual codecs, and CRC32-C binary persistence (`.vtxsq8`, `.vtxpq`).
-- [ ] **Day 18: Inverted File Index (IVF-PQ)**
-  - Voronoi cell centroid clustering ($k$-means partitioner).
-  - Coarse quantizer search pruning 90%+ of the vector candidate space.
+- [x] **Day 18: Inverted File Index (IVF-PQ)**
+  - Deterministic K-Means++ Voronoi cell partitioner (`CoarseQuantizer`) with spherical K-Means support for Cosine embeddings, Faiss-style empty-cluster splitting, imbalance telemetry, and SIMD top-`nprobe` cell selection.
+  - Two-level `IvfPqIndex` pairing Voronoi coarse routing (pruning 90%+ of candidate vectors) with contiguous per-cell residual/raw 4-bit & 8-bit `ProductQuantizer` lists, $O(M)$ zero-decode ADC across L2/DotProduct/Cosine, $O(1)$ swap-and-pop deletion, two-stage `VectorTable`/`MMapVectorTable` exact re-ranking, and atomic CRC32-C `.vtxivfpq` persistence.
 - [ ] **Day 19: HNSW (Hierarchical Navigable Small World) Graph v1**
   - Multi-layer proximity graph construction with probabilistic layer assignment.
   - Heuristic edge selection maintaining small-world clustering coefficients.
