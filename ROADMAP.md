@@ -75,9 +75,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 19: HNSW (Hierarchical Navigable Small World) Graph v1**
   - Multi-layer proximity graph (`HnswIndex`) with deterministic SplitMix64 exponential level assignment ($l = \lfloor -\ln(U) \cdot m_L \rfloor$), flat cache-aligned Layer-0 adjacency (`max_m0 = 2*M`), sparse upper layers, and 64-byte SIMD-aligned FP32/FP16 vector storage (`VectorTable`).
   - Relative Neighborhood Graph (RNG) diversity heuristic (`SELECT-NEIGHBORS-HEURISTIC`, optional candidate extension & pruned-edge backfill) maintaining small-world Watts-Strogatz clustering coefficients & logarithmic path lengths, thread-safe concurrent search via generation-stamped `VisitedListPool`, soft-delete/update lifecycle, and atomic CRC32-C `.vtxhnsw` persistence.
-- [ ] **Day 20: HNSW Greedy Beam Search**
-  - Top-$k$ nearest neighbor query routing through multi-layer entry points.
-  - Recall@k benchmark suite testing against standard SIFT/GloVe datasets.
+- [x] **Day 20: HNSW Greedy Beam Search**
+  - Multi-layer top-$k$ query routing engine (`HnswBeamSearcher`) with per-layer hop-by-hop telemetry (`HnswBeamTrace` / `HnswLayerRouteStep`), `ef_upper` multi-beam upper routing, L1/L2 software prefetching, patience/budget SLO early-termination, radius range search (`search_radius`), adaptive predicate-filtered beam search (`search_filtered`, `TimestampRangeFilter`), FP16 $\rightarrow$ FP32 two-stage re-ranking (`search_and_rerank`), and parallel multi-threaded `search_batch`.
+  - Standard TexMex `.fvecs`/`.ivecs` & Stanford GloVe `.txt` dataset loaders/writers, deterministic SIFT-128D (L2) and GloVe-100D (Cosine) benchmark generators, and multi-`efSearch` Recall@1/Recall@k/QPS/p99 latency Pareto benchmark suite (`run_hnsw_recall_benchmark`).
 - [ ] **Day 21: Hybrid Query Planner**
   - Combined Time-Series window filter + Vector Similarity search.
   - Example: *Find anomaly vector matching signature $V$ within timestamp window $[T_{start}, T_{end}]$*.

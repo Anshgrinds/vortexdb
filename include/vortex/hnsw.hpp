@@ -256,6 +256,8 @@ public:
         bool verify_checksum = true);
 
 private:
+    friend class HnswBeamSearcher;
+
     struct UpperLinks {
         std::vector<uint32_t> links;   ///< Flattened [level * max_m_] neighbor IDs.
         std::vector<uint16_t> counts;  ///< Per-upper-layer neighbor counts [level].

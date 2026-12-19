@@ -395,3 +395,23 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_hnsw_concurrent_reader_thread_safety`
   - `test_hnsw_binary_persistence_and_corruption_detection`
   - `test_hnsw_error_handling_edges_and_construction_benchmark`
+
+---
+
+### 🟢 Day 20: 2026-12-19 — HNSW Greedy Beam Search & SIFT/GloVe Recall@k Benchmarks
+- **Status:** Completed ✅
+- **Milestone:** Instrumented Multi-Layer Greedy Beam Query Router (`HnswBeamSearcher`), L1/L2 Software Prefetching, Adaptive SLO & Filtered Beam Search, TexMex `.fvecs`/`.ivecs` & GloVe Dataset I/O, and SIFT-128D / GloVe-100D Recall@k Benchmark Suite.
+- **Architectural Deliverables:**
+  - Implemented `HnswBeamSearcher`, `HnswBeamSearchOptions`, `HnswBeamTrace`, `HnswLayerRouteStep`, `HnswBatchSearchStats`, `HnswFilterPredicate`, and `TimestampRangeFilter` (`include/vortex/hnsw_search.hpp`, `src/hnsw_search.cpp`).
+  - Built multi-layer entry-point query routing supporting canonical 1-beam greedy hill-climbing (`ef_upper = 1`), multi-beam upper-layer routing (`ef_upper > 1`), explicit custom entry seeds, and per-layer hop/distance monotonicity telemetry from `max_level` down to Layer 0.
+  - Added portable L1/L2 software prefetching (`_mm_prefetch` on MSVC x86-64, `__builtin_prefetch` on GCC/Clang/ARM64) on hot neighbor adjacency and vector payloads, generation-stamped `VisitedPool` reuse, patience-based convergence early-exit (`patience_hops`), hard distance-evaluation SLO caps (`max_distance_computations`), radius range search (`search_radius`), adaptive selectivity-widening predicate search (`search_filtered`), two-stage FP16 $\rightarrow$ FP32 exact SIMD re-ranking (`search_and_rerank` over `VectorTable` and zero-copy `MMapVectorTable`), and lock-free multi-threaded `search_batch` with `p50`/`p95`/`p99` latency & QPS telemetry.
+  - Implemented standard TexMex `.fvecs` / `.ivecs` and Stanford NLP GloVe `.txt` dataset loaders/writers with corruption validation, deterministic SIFT-128D (L2) and GloVe-100D (Cosine) benchmark manifold generators, exact SIMD ground-truth evaluation (`compute_exact_ground_truth`, `evaluate_recall_at_k`, `evaluate_distance_ratio`), and multi-`efSearch` Pareto sweep reporting (`run_hnsw_recall_benchmark`, `format_hnsw_benchmark_report`).
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.20.0`.
+- **Test Suite (`tests/test_hnsw_beam_search.cpp`):**
+  - `test_multilayer_routing_trace_and_greedy_descent`
+  - `test_adaptive_beam_patience_budget_and_radius_search`
+  - `test_filtered_beam_search_and_fp16_reranking`
+  - `test_fvecs_ivecs_and_glove_dataset_io`
+  - `test_sift128_l2_recall_at_k_benchmark_sweep`
+  - `test_glove100_cosine_recall_at_k_benchmark_sweep`
+  - `test_parallel_batch_search_consistency_and_edge_cases`

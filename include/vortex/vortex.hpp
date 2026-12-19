@@ -27,12 +27,13 @@
 #include "quantization.hpp"
 #include "ivf_pq.hpp"
 #include "hnsw.hpp"
+#include "hnsw_search.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.19.0";
+inline constexpr const char* VORTEX_VERSION = "0.20.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 19;
+inline constexpr int VORTEX_VERSION_MINOR = 20;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.19.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.20.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,7 @@ add_library(vortexdb
     src/quantization.cpp
     src/ivf_pq.cpp
     src/hnsw.cpp
+    src/hnsw_search.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -237,3 +238,13 @@ else()
     target_compile_options(test_hnsw PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME HnswGraphTest COMMAND test_hnsw)
+
+# 20. HNSW Greedy Beam Search & SIFT/GloVe Benchmark Suite Test (Day 20)
+add_executable(test_hnsw_beam_search tests/test_hnsw_beam_search.cpp)
+target_link_libraries(test_hnsw_beam_search PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_hnsw_beam_search PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_hnsw_beam_search PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME HnswBeamSearchTest COMMAND test_hnsw_beam_search)
