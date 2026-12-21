@@ -415,3 +415,24 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_sift128_l2_recall_at_k_benchmark_sweep`
   - `test_glove100_cosine_recall_at_k_benchmark_sweep`
   - `test_parallel_batch_search_consistency_and_edge_cases`
+
+---
+
+### 🟢 Day 21: 2026-12-21 — Hybrid Query Planner (Cost-Based Time-Series + Vector Engine)
+- **Status:** Completed ✅
+- **Milestone:** Phase 3 Finale — Cost-Based Hybrid Query Planner (`HybridQueryPlanner`) Uniting LSM Time-Series / Rollup Analytics (`QueryEngine`, `RollupEngine`) with High-Dimensional Vector Search (`VectorTable`, `MMapVectorTable`, `IvfPqIndex`, `HnswIndex`, `HnswBeamSearcher`) via 5 Adaptive Execution Plans & Multi-Signal Score Fusion.
+- **Architectural Deliverables:**
+  - Implemented `TemporalIndex`, `TemporalWindow`, `HybridQuery`, `MetricValuePredicate`, `RollupWindowPredicate`, `HybridScoringConfig`, `HybridCostModel`, `HybridQueryPlan`, `HybridSearchResult`, `HybridQueryTrace`, `HybridPlannerStats`, and `HybridQueryPlanner` (`include/vortex/hybrid_planner.hpp`, `src/hybrid_planner.cpp`).
+  - Built dual-sorted secondary `TemporalIndex` (`by_time_` and `by_series_time_` with thread-safe lazy compaction) supporting $O(\log N)$ exact window cardinality estimation, inclusive/exclusive boundary normalization, multi-series slicing, warm in-window HNSW entry seeding, and `(series_id, timestamp)` lookup.
+  - Engineered an analytical Cost-Based Optimizer (`explain()` + `format_hybrid_plan()` / `format_hybrid_trace()`) estimating selectivity and choosing among 5 physical plans: (1) `PreFilterExactScan` for selective windows with 100% exact SIMD recall, (2) `FilteredHnswBeam` with predicate pushdown & warm temporal seeds in mid-selectivity bands, (3) `PostFilterHnsw` for broad windows ($\ge 85\%$ selectivity) with automatic exact fallback on starvation, (4) `FilteredIvfPq` via new `IvfPqIndex::search_filtered()` with lazy per-cell LUT construction & zero-copy `MMapVectorTable` re-ranking, and (5) `TimeSeriesDrivenJoin` executing MVCC-pinned LSM range scans and sliding/tumbling `RollupEngine` anomaly-window filtering joined to correlated vectors.
+  - Added multi-signal hybrid ranking (`VectorDistanceOnly`, `TemporalDecayFusion`, `MetricWeightFusion`, `ReciprocalRankFusion`), parallel multi-threaded `execute_batch()`, and `run_hybrid_selectivity_benchmark()` sweeping `2% -> 100%` temporal selectivities.
+  - Extended `IvfPqIndex` (`include/vortex/ivf_pq.hpp`, `src/ivf_pq.cpp`) with `search_filtered()` and `list_timestamps()` for zero-decode filtered Voronoi cell probing.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.21.0`.
+- **Test Suite (`tests/test_hybrid_planner.cpp`):**
+  - `test_temporal_index_and_anomaly_window_exact_oracle`
+  - `test_cost_based_optimizer_plan_transitions_and_explain`
+  - `test_filtered_hnsw_postfilter_starvation_and_exact_fallback`
+  - `test_filtered_ivf_pq_and_mmap_exact_reranking`
+  - `test_lsm_query_engine_join_mvcc_and_rollup_anomaly_windows`
+  - `test_hybrid_score_fusion_modes_and_parallel_batch`
+  - `test_hybrid_selectivity_benchmark_and_error_handling`

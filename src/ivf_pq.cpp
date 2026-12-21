@@ -1409,6 +1409,27 @@ Status IvfPqIndex::search(
     std::vector<VectorSearchResult>& out_results,
     const IvfPqSearchParams& params,
     IvfPqSearchTrace* out_trace) const {
+    return search_impl(query, k, nullptr, out_results, params, out_trace);
+}
+
+Status IvfPqIndex::search_filtered(
+    VectorSpan query,
+    size_t k,
+    const IvfPqFilterPredicate& predicate,
+    std::vector<VectorSearchResult>& out_results,
+    const IvfPqSearchParams& params,
+    IvfPqSearchTrace* out_trace) const {
+    return search_impl(
+        query, k, predicate ? &predicate : nullptr, out_results, params, out_trace);
+}
+
+Status IvfPqIndex::search_impl(
+    VectorSpan query,
+    size_t k,
+    const IvfPqFilterPredicate* predicate,
+    std::vector<VectorSearchResult>& out_results,
+    const IvfPqSearchParams& params,
+    IvfPqSearchTrace* out_trace) const {
     out_results.clear();
     if (out_trace != nullptr) {
         *out_trace = IvfPqSearchTrace{};
@@ -1480,9 +1501,13 @@ Status IvfPqIndex::search(
         for (const auto& cell : cells) {
             const InvertedList& list = lists_[cell.list_id];
             const size_t n_list = list.ids.size();
-            candidates_evaluated += n_list;
             const uint8_t* codes_base = list.codes.data();
             for (size_t i = 0; i < n_list; ++i) {
+                if (predicate != nullptr &&
+                    !(*predicate)(list.ids[i], list.timestamps[i], cell.list_id)) {
+                    continue;
+                }
+                ++candidates_evaluated;
                 const float dist = pq_.asymmetric_distance_with_table(
                     lut, codes_base + i * cs, use_sq_l2);
                 push_candidate(list.ids[i], cell.list_id, dist);
@@ -1498,16 +1523,24 @@ Status IvfPqIndex::search(
             if (n_list == 0) {
                 continue;
             }
-            const std::span<const float> c = coarse_.centroid(cell.list_id);
-            for (uint32_t d = 0; d < D; ++d) {
-                q_res[d] = q_ptr[d] - c[d];
-            }
-            s = pq_.build_distance_table(VectorSpan(q_res.data(), D), MetricType::L2Distance, lut, resolved);
-            if (!s.ok()) return s;
-
-            candidates_evaluated += n_list;
+            bool lut_built = false;
             const uint8_t* codes_base = list.codes.data();
             for (size_t i = 0; i < n_list; ++i) {
+                if (predicate != nullptr &&
+                    !(*predicate)(list.ids[i], list.timestamps[i], cell.list_id)) {
+                    continue;
+                }
+                if (!lut_built) {
+                    const std::span<const float> c = coarse_.centroid(cell.list_id);
+                    for (uint32_t d = 0; d < D; ++d) {
+                        q_res[d] = q_ptr[d] - c[d];
+                    }
+                    s = pq_.build_distance_table(
+                        VectorSpan(q_res.data(), D), MetricType::L2Distance, lut, resolved);
+                    if (!s.ok()) return s;
+                    lut_built = true;
+                }
+                ++candidates_evaluated;
                 const float dist_sq = pq_.asymmetric_distance_with_table(
                     lut, codes_base + i * cs, /*squared_l2=*/true);
                 push_candidate(list.ids[i], cell.list_id, dist_sq);
@@ -1529,9 +1562,13 @@ Status IvfPqIndex::search(
             const std::span<const float> c = coarse_.centroid(cell.list_id);
             const float cell_offset = -dot_product_fp32(q_ptr, c.data(), D, resolved);
 
-            candidates_evaluated += n_list;
             const uint8_t* codes_base = list.codes.data();
             for (size_t i = 0; i < n_list; ++i) {
+                if (predicate != nullptr &&
+                    !(*predicate)(list.ids[i], list.timestamps[i], cell.list_id)) {
+                    continue;
+                }
+                ++candidates_evaluated;
                 const float pq_term = pq_.asymmetric_distance_with_table(
                     lut, codes_base + i * cs, false);
                 push_candidate(list.ids[i], cell.list_id, cell_offset + pq_term);
@@ -1579,45 +1616,53 @@ Status IvfPqIndex::search(
             if (n_list == 0) {
                 continue;
             }
-            candidates_evaluated += n_list;
 
             if (q_is_zero) {
                 for (size_t i = 0; i < n_list; ++i) {
+                    if (predicate != nullptr &&
+                        !(*predicate)(list.ids[i], list.timestamps[i], cell.list_id)) {
+                        continue;
+                    }
+                    ++candidates_evaluated;
                     push_candidate(list.ids[i], cell.list_id, 1.0f);
                 }
                 continue;
             }
 
-            const std::span<const float> c = coarse_.centroid(cell.list_id);
-            const float q_dot_c = dot_product_fp32(q_unit.data(), c.data(), D, resolved);
-
-            // Per-cell exact subspace squared norm table: ||c_l^(m) + C_m[k]||_2^2 >= 0
-            for (uint32_t m = 0; m < M; ++m) {
-                const float* c_sub = c.data() + static_cast<size_t>(m) * ds;
-                for (uint32_t k_idx = 0; k_idx < Ks; ++k_idx) {
-                    const std::span<const float> pq_c = pq_.centroid(m, k_idx);
-                    float sum_sq = 0.0f;
-                    for (uint32_t d = 0; d < ds; ++d) {
-                        const float v = c_sub[d] + pq_c[d];
-                        sum_sq += v * v;
-                    }
-                    sub_norm_sq[static_cast<size_t>(m) * Ks + k_idx] = sum_sq;
-                }
-            }
-
+            bool cell_tables_built = false;
+            float q_dot_c = 0.0f;
             const uint8_t* codes_base = list.codes.data();
-            if (is_8bit) {
-                for (size_t i = 0; i < n_list; ++i) {
-                    const float dist = eval_residual_cosine_adc_8bit(
-                        codes_base + i * cs, M, Ks, q_dot_c, q_dot_pq.data(), sub_norm_sq.data());
-                    push_candidate(list.ids[i], cell.list_id, dist);
+            for (size_t i = 0; i < n_list; ++i) {
+                if (predicate != nullptr &&
+                    !(*predicate)(list.ids[i], list.timestamps[i], cell.list_id)) {
+                    continue;
                 }
-            } else {
-                for (size_t i = 0; i < n_list; ++i) {
-                    const float dist = eval_residual_cosine_adc_4bit(
-                        codes_base + i * cs, M, Ks, q_dot_c, q_dot_pq.data(), sub_norm_sq.data());
-                    push_candidate(list.ids[i], cell.list_id, dist);
+                if (!cell_tables_built) {
+                    const std::span<const float> c = coarse_.centroid(cell.list_id);
+                    q_dot_c = dot_product_fp32(q_unit.data(), c.data(), D, resolved);
+
+                    // Per-cell exact subspace squared norm table: ||c_l^(m) + C_m[k]||_2^2 >= 0
+                    for (uint32_t m = 0; m < M; ++m) {
+                        const float* c_sub = c.data() + static_cast<size_t>(m) * ds;
+                        for (uint32_t k_idx = 0; k_idx < Ks; ++k_idx) {
+                            const std::span<const float> pq_c = pq_.centroid(m, k_idx);
+                            float sum_sq = 0.0f;
+                            for (uint32_t d = 0; d < ds; ++d) {
+                                const float v = c_sub[d] + pq_c[d];
+                                sum_sq += v * v;
+                            }
+                            sub_norm_sq[static_cast<size_t>(m) * Ks + k_idx] = sum_sq;
+                        }
+                    }
+                    cell_tables_built = true;
                 }
+                ++candidates_evaluated;
+                const float dist = is_8bit
+                    ? eval_residual_cosine_adc_8bit(
+                          codes_base + i * cs, M, Ks, q_dot_c, q_dot_pq.data(), sub_norm_sq.data())
+                    : eval_residual_cosine_adc_4bit(
+                          codes_base + i * cs, M, Ks, q_dot_c, q_dot_pq.data(), sub_norm_sq.data());
+                push_candidate(list.ids[i], cell.list_id, dist);
             }
         }
     }
@@ -1718,6 +1763,13 @@ std::span<const VectorId> IvfPqIndex::list_ids(uint32_t list_id) const noexcept 
         return {};
     }
     return lists_[list_id].ids;
+}
+
+std::span<const Timestamp> IvfPqIndex::list_timestamps(uint32_t list_id) const noexcept {
+    if (list_id >= lists_.size()) {
+        return {};
+    }
+    return lists_[list_id].timestamps;
 }
 
 IvfPqStats IvfPqIndex::stats() const noexcept {

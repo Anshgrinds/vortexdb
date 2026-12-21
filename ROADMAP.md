@@ -78,9 +78,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 20: HNSW Greedy Beam Search**
   - Multi-layer top-$k$ query routing engine (`HnswBeamSearcher`) with per-layer hop-by-hop telemetry (`HnswBeamTrace` / `HnswLayerRouteStep`), `ef_upper` multi-beam upper routing, L1/L2 software prefetching, patience/budget SLO early-termination, radius range search (`search_radius`), adaptive predicate-filtered beam search (`search_filtered`, `TimestampRangeFilter`), FP16 $\rightarrow$ FP32 two-stage re-ranking (`search_and_rerank`), and parallel multi-threaded `search_batch`.
   - Standard TexMex `.fvecs`/`.ivecs` & Stanford GloVe `.txt` dataset loaders/writers, deterministic SIFT-128D (L2) and GloVe-100D (Cosine) benchmark generators, and multi-`efSearch` Recall@1/Recall@k/QPS/p99 latency Pareto benchmark suite (`run_hnsw_recall_benchmark`).
-- [ ] **Day 21: Hybrid Query Planner**
-  - Combined Time-Series window filter + Vector Similarity search.
-  - Example: *Find anomaly vector matching signature $V$ within timestamp window $[T_{start}, T_{end}]$*.
+- [x] **Day 21: Hybrid Query Planner**
+  - Secondary sorted temporal & series-time index (`TemporalIndex`) providing $O(\log N)$ exact window cardinality estimation, multi-series range slicing, warm in-window HNSW entry seeding, and `(series_id, timestamp)` sort-merge joins.
+  - Analytical Cost-Based Optimizer (`HybridQueryPlanner::explain` / `execute`) dynamically routing combined temporal-window, series, tag bitmask, MVCC LSM metric (`QueryEngine`), and sliding/tumbling rollup anomaly-window (`RollupEngine`) + vector similarity queries across 5 physical execution plans (`PreFilterExactScan`, `FilteredHnswBeam`, `PostFilterHnsw`, `FilteredIvfPq`, `TimeSeriesDrivenJoin`), with automatic starvation fallback, two-stage exact SIMD re-ranking, multi-signal score fusion (`TemporalDecayFusion`, `MetricWeightFusion`, `ReciprocalRankFusion`), parallel `execute_batch`, and selectivity sweep benchmarks.
 
 ---
 

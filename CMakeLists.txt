@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.20.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.21.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,7 @@ add_library(vortexdb
     src/ivf_pq.cpp
     src/hnsw.cpp
     src/hnsw_search.cpp
+    src/hybrid_planner.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -248,3 +249,13 @@ else()
     target_compile_options(test_hnsw_beam_search PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME HnswBeamSearchTest COMMAND test_hnsw_beam_search)
+
+# 21. Hybrid Query Planner Test (Day 21)
+add_executable(test_hybrid_planner tests/test_hybrid_planner.cpp)
+target_link_libraries(test_hybrid_planner PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_hybrid_planner PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_hybrid_planner PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME HybridQueryPlannerTest COMMAND test_hybrid_planner)

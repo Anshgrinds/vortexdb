@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <span>
 #include <string>
 #include <unordered_map>
@@ -26,6 +27,15 @@ inline constexpr uint32_t IVF_COARSE_CODEC_MAGIC = 0x31465649u;
 /// Binary file magic for persisted IVF-PQ index files ("VTXIVFPQ").
 inline constexpr uint64_t IVF_PQ_INDEX_MAGIC = 0x5150465649585456ull;
 inline constexpr uint32_t IVF_PQ_FORMAT_VERSION = 1u;
+
+/**
+ * @brief Predicate signature for filtered IVF-PQ Voronoi cell probing (Day 21).
+ *
+ * Returns true iff the candidate vector (VectorId, Timestamp, Voronoi list_id)
+ * satisfies the caller's temporal/metadata constraint. Rejected vectors skip
+ * PQ ADC table summation entirely.
+ */
+using IvfPqFilterPredicate = std::function<bool(VectorId, Timestamp, uint32_t)>;
 
 // ============================================================================
 // Part 1: Coarse Quantizer — Voronoi Cell Centroid Partitioner (K-Means++)
@@ -356,6 +366,16 @@ public:
         const IvfPqSearchParams& params = {},
         IvfPqSearchTrace* out_trace = nullptr) const;
 
+    /// Predicate-filtered top-k search probing `nprobe` Voronoi cells and evaluating PQ ADC
+    /// only for candidates passing `predicate(VectorId, Timestamp, list_id)`.
+    [[nodiscard]] Status search_filtered(
+        VectorSpan query,
+        size_t k,
+        const IvfPqFilterPredicate& predicate,
+        std::vector<VectorSearchResult>& out_results,
+        const IvfPqSearchParams& params = {},
+        IvfPqSearchTrace* out_trace = nullptr) const;
+
     /// Two-stage IVF-PQ shortlist (`k * oversample_factor`) + exact SIMD re-ranking (VectorTable).
     [[nodiscard]] Status search_and_rerank(
         VectorSpan query,
@@ -386,6 +406,7 @@ public:
     [[nodiscard]] bool empty() const noexcept { return total_vectors_ == 0; }
     [[nodiscard]] size_t list_size(uint32_t list_id) const noexcept;
     [[nodiscard]] std::span<const VectorId> list_ids(uint32_t list_id) const noexcept;
+    [[nodiscard]] std::span<const Timestamp> list_timestamps(uint32_t list_id) const noexcept;
     [[nodiscard]] IvfPqStats stats() const noexcept;
 
     /// Atomically persist trained coarse centroids, PQ codebook, and inverted lists (.vtxivfpq).
@@ -410,6 +431,14 @@ private:
     };
 
     static Status validate_config(const IvfPqConfig& config);
+
+    Status search_impl(
+        VectorSpan query,
+        size_t k,
+        const IvfPqFilterPredicate* predicate,
+        std::vector<VectorSearchResult>& out_results,
+        const IvfPqSearchParams& params,
+        IvfPqSearchTrace* out_trace) const;
 
     IvfPqConfig config_{};
     bool trained_ = false;
