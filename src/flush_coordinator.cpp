@@ -82,6 +82,49 @@ Status FlushCoordinator::remove(uint64_t series_id, Timestamp ts) {
     return Status::OK();
 }
 
+void FlushCoordinator::advance_sequence_to(uint64_t min_next_sequence) noexcept {
+    uint64_t cur = next_sequence_.load(std::memory_order_acquire);
+    while (cur < min_next_sequence &&
+           !next_sequence_.compare_exchange_weak(
+               cur, min_next_sequence, std::memory_order_release, std::memory_order_acquire)) {
+    }
+}
+
+Status FlushCoordinator::apply_batch(const std::vector<WriteBatchOp>& ops,
+                                     uint64_t commit_sequence) {
+    if (ops.empty()) {
+        advance_sequence_to(commit_sequence + 1);
+        return Status::OK();
+    }
+
+    Status cap_st = wait_for_queue_capacity();
+    if (!cap_st.ok()) {
+        return cap_st;
+    }
+
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    if (stopped_) {
+        return Status::InvalidArgument("FlushCoordinator is shut down");
+    }
+
+    for (const auto& op : ops) {
+        Status st = (op.entry_type == EntryType::Delete)
+                        ? active_->remove(op.series_id, op.timestamp, commit_sequence)
+                        : active_->put(op.series_id, op.timestamp, op.value, commit_sequence);
+        if (!st.ok()) {
+            return st;
+        }
+    }
+
+    advance_sequence_to(commit_sequence + 1);
+
+    if (options_.max_memtable_bytes > 0 &&
+        active_->approximate_memory_usage() >= options_.max_memtable_bytes) {
+        return freeze_active_locked(nullptr);
+    }
+    return Status::OK();
+}
+
 bool FlushCoordinator::get(uint64_t series_id, Timestamp ts, std::string& out_value,
                            bool* is_deleted) const {
     std::shared_ptr<SkipListMemTable> active_copy;

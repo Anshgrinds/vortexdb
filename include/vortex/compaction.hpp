@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -390,6 +391,22 @@ public:
     void shutdown();
 
     /**
+     * @brief Callback supplying the earliest active MVCC snapshot sequence that
+     *        compaction must preserve (return UINT64_MAX when no snapshots are active).
+     */
+    using SnapshotWatermarkCallback = std::function<uint64_t()>;
+
+    /**
+     * @brief Register or clear (nullptr) the MVCC snapshot GC watermark callback.
+     */
+    void set_snapshot_watermark_callback(SnapshotWatermarkCallback callback);
+
+    /**
+     * @brief Query the current MVCC snapshot GC watermark (UINT64_MAX if none registered).
+     */
+    [[nodiscard]] uint64_t current_snapshot_watermark() const;
+
+    /**
      * @brief Dynamically update the compaction disk I/O rate limit (0 = unlimited).
      */
     void set_io_rate_limit(uint64_t bytes_per_sec, uint64_t burst_bytes = 0);
@@ -482,6 +499,7 @@ private:
 
     CompactionStats stats_{};
     Status last_error_{Status::OK()};
+    SnapshotWatermarkCallback snapshot_watermark_cb_;
 
     std::thread worker_;
 };

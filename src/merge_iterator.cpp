@@ -202,6 +202,26 @@ void MergeIterator::advance_to_next_visible() {
             continue;
         }
 
+        // MVCC compaction watermark: preserve every version strictly newer than
+        // min_preserved_snapshot (including tombstones) so active MVCC readers pinned
+        // at >= min_preserved_snapshot never lose visible historical versions.
+        if (options_.min_preserved_snapshot < std::numeric_limits<uint64_t>::max() &&
+            k.sequence > options_.min_preserved_snapshot) {
+            if (options_.deduplicate_versions &&
+                has_last_emitted_key_ &&
+                k == last_emitted_key_) {
+                ++stats_.duplicates_skipped;
+                if (!advance_heap_top()) {
+                    return;
+                }
+                continue;
+            }
+            has_last_emitted_key_ = true;
+            last_emitted_key_ = k;
+            ++stats_.entries_emitted;
+            return;
+        }
+
         if (top_iter->entry_type() == EntryType::Delete) {
             if (options_.drop_tombstones) {
                 // Record user key as suppressed so older Put/Delete versions of this key
@@ -223,6 +243,8 @@ void MergeIterator::advance_to_next_visible() {
                 suppressed_series_id_ = k.series_id;
                 suppressed_timestamp_ = k.timestamp;
             }
+            has_last_emitted_key_ = true;
+            last_emitted_key_ = k;
             ++stats_.entries_emitted;
             return;
         }
@@ -233,6 +255,8 @@ void MergeIterator::advance_to_next_visible() {
             suppressed_series_id_ = k.series_id;
             suppressed_timestamp_ = k.timestamp;
         }
+        has_last_emitted_key_ = true;
+        last_emitted_key_ = k;
         ++stats_.entries_emitted;
         return;
     }
@@ -242,6 +266,7 @@ void MergeIterator::seek_to_first() {
     status_ = Status::OK();
     heap_.clear();
     has_suppressed_user_key_ = false;
+    has_last_emitted_key_ = false;
 
     for (size_t i = 0; i < children_.size(); ++i) {
         InternalIterator* child = children_[i].get();
@@ -264,6 +289,7 @@ void MergeIterator::seek(const MemTableKey& target) {
     status_ = Status::OK();
     heap_.clear();
     has_suppressed_user_key_ = false;
+    has_last_emitted_key_ = false;
 
     for (size_t i = 0; i < children_.size(); ++i) {
         InternalIterator* child = children_[i].get();

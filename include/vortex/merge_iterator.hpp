@@ -118,6 +118,12 @@ struct MergeIteratorOptions {
     /// Entries with key.sequence > snapshot_sequence are skipped as invisible.
     uint64_t snapshot_sequence{std::numeric_limits<uint64_t>::max()};
 
+    /// Earliest active MVCC snapshot watermark preserved during compaction garbage collection.
+    /// When < UINT64_MAX, all versions with sequence > min_preserved_snapshot (including
+    /// tombstones) are retained, while versions <= min_preserved_snapshot follow normal
+    /// deduplication and bottommost tombstone purging.
+    uint64_t min_preserved_snapshot{std::numeric_limits<uint64_t>::max()};
+
     /// Optional upper bound on user key (series_id, timestamp).
     bool has_upper_bound{false};
     uint64_t upper_bound_series_id{std::numeric_limits<uint64_t>::max()};
@@ -228,6 +234,9 @@ private:
     bool has_suppressed_user_key_{false};
     uint64_t suppressed_series_id_{0};
     Timestamp suppressed_timestamp_{0};
+
+    bool has_last_emitted_key_{false};
+    MemTableKey last_emitted_key_{};
 
     Status status_{Status::OK()};
     MergeStats stats_{};

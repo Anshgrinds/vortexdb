@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![C++: 20](https://img.shields.io/badge/C%2B%2B-20-purple.svg)](https://en.cppreference.com/w/cpp/20)
 [![Zero External Dependencies](https://img.shields.io/badge/dependencies-0%20external-brightgreen.svg)](CMakeLists.txt)
-[![30-Day Project](https://img.shields.io/badge/challenge-Day%2021%20%2F%2030-orange.svg)](ROADMAP.md)
+[![30-Day Project](https://img.shields.io/badge/challenge-Day%2022%20%2F%2030-orange.svg)](ROADMAP.md)
 
 ---
 
@@ -30,7 +30,7 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 
 ![VortexDB C++20 Architecture and Vector Quantization Footprint](docs/architecture.svg)
 
-> All **21 CTest suites** pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds.
+> All **22 CTest suites** pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds.
 
 ---
 

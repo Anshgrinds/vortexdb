@@ -18,6 +18,16 @@
 namespace vortex {
 
 /**
+ * @brief Single mutation operation inside an atomic MemTable write batch.
+ */
+struct WriteBatchOp {
+    uint64_t series_id{0};
+    Timestamp timestamp{0};
+    EntryType entry_type{EntryType::Put};
+    std::string value;
+};
+
+/**
  * @brief Immutable frozen MemTable snapshot queued for background persistence.
  */
 struct MemTableSnapshot {
@@ -81,6 +91,21 @@ public:
      * @brief Insert a tombstone deletion marker into the active MemTable.
      */
     Status remove(uint64_t series_id, Timestamp ts);
+
+    /**
+     * @brief Atomically apply a batch of unique-key mutations to the active MemTable
+     *        under a caller-supplied MVCC commit sequence number.
+     *
+     * Used by TransactionManager to publish multi-key ACID transactions into the LSM
+     * MemTable before advancing the global MVCC visibility watermark.
+     */
+    Status apply_batch(const std::vector<WriteBatchOp>& ops, uint64_t commit_sequence);
+
+    /**
+     * @brief Advance the internal sequence generator so future standalone put()/remove()
+     *        calls assign sequence numbers >= min_next_sequence.
+     */
+    void advance_sequence_to(uint64_t min_next_sequence) noexcept;
 
     /**
      * @brief Point lookup across active MemTable and pending immutable snapshots

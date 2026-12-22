@@ -1285,6 +1285,7 @@ Status CompactionEngine::execute_claimed_plan(CompactionPlan plan,
     merge_opts.deduplicate_versions = true;
     merge_opts.drop_tombstones = plan.is_bottommost;
     merge_opts.snapshot_sequence = std::numeric_limits<uint64_t>::max();
+    merge_opts.min_preserved_snapshot = current_snapshot_watermark();
 
     uint64_t input_bytes = 0;
     MergeStats merge_stats{};
@@ -1663,6 +1664,20 @@ void CompactionEngine::shutdown() {
     }
 
     reclaim_obsolete_files();
+}
+
+void CompactionEngine::set_snapshot_watermark_callback(SnapshotWatermarkCallback callback) {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    snapshot_watermark_cb_ = std::move(callback);
+}
+
+uint64_t CompactionEngine::current_snapshot_watermark() const {
+    SnapshotWatermarkCallback cb;
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        cb = snapshot_watermark_cb_;
+    }
+    return cb ? cb() : std::numeric_limits<uint64_t>::max();
 }
 
 void CompactionEngine::set_io_rate_limit(uint64_t bytes_per_sec, uint64_t burst_bytes) {

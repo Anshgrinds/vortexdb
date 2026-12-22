@@ -85,9 +85,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 ---
 
 ### Phase 4: ACID MVCC, Client Protocols, CLI & Release (Days 22–30)
-- [ ] **Day 22: ACID Transaction Manager (MVCC)**
-  - Multi-Version Concurrency Control with monotonically increasing sequence numbers.
-  - Snapshot isolation ensuring readers never block writers.
+- [x] **Day 22: ACID Transaction Manager (MVCC)**
+  - Multi-Version Concurrency Control (`TransactionManager`, `Transaction`, `ManagedSnapshot`) with monotonically increasing commit sequence numbers, atomic multi-key batch visibility (`FlushCoordinator::apply_batch`), Read-Your-Own-Writes (RYOW) point lookups & merged scans, and nested savepoints (`set_savepoint`, `rollback_to_savepoint`, `release_savepoint`).
+  - Lock-free Snapshot Isolation (First-Committer-Wins), Serializable Snapshot Isolation (SSI write-skew & range phantom defense), Read Committed, pessimistic 2PL key locking (`get_for_update`) with wait-for-graph deadlock detection, CRC32-C atomic WAL batch durability & torn-tail crash recovery, and compaction MVCC snapshot GC watermark protection (`min_preserved_snapshot`).
 - [ ] **Day 23: Vortex Wire Protocol (VWP)**
   - Zero-copy binary serialization format for network and IPC packet exchanges.
   - Header framing, magic numbers, payload compression, and request routing.

@@ -436,3 +436,26 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_lsm_query_engine_join_mvcc_and_rollup_anomaly_windows`
   - `test_hybrid_score_fusion_modes_and_parallel_batch`
   - `test_hybrid_selectivity_benchmark_and_error_handling`
+
+---
+
+### 🟢 Day 22: 2026-12-22 — ACID Transaction Manager (MVCC)
+- **Status:** Completed ✅ *(Phase 4 Kickoff!)*
+- **Milestone:** Multi-Version Concurrency Control (`TransactionManager`, `Transaction`, `ManagedSnapshot`) with Monotonic Commit Sequencing, Lock-Free Snapshot Isolation, Serializable Snapshot Isolation (SSI), Pessimistic WFG Deadlock Detection, Atomic WAL Batch Durability & MVCC Compaction GC Watermarks.
+- **Architectural Deliverables:**
+  - Implemented `TransactionManager`, `Transaction`, `ManagedSnapshot`, `TransactionOptions`, `TransactionManagerOptions`, `TransactionManagerStats`, `TxnWalBatch`, `IsolationLevel`, `ConcurrencyMode`, `TransactionState`, `KeyRange`, and `UserKeyHash` (`include/vortex/transaction.hpp`, `src/transaction.cpp`).
+  - Engineered lock-free MVCC snapshot isolation where readers never block writers and writers never block readers: `begin()` / `acquire_snapshot()` capture `published_sequence_` atomically without acquiring `commit_mutex_` or key locks, and multi-key commits install all mutations via `FlushCoordinator::apply_batch()` before advancing `published_sequence_` with `memory_order_release` (preventing partial/torn commits).
+  - Implemented all three isolation levels: **ReadCommitted**, **SnapshotIsolation** (First-Committer-Wins write-write conflict detection with bounded auto-pruning commit history), and **Serializable (SSI)** (point read-set write-skew prevention + normalized range-scan phantom insertion defense), plus automatic retry execution via `TransactionManager::execute()`.
+  - Added Read-Your-Own-Writes (RYOW) point lookups, two-way linear merged range scans over uncommitted `write_set_` + pinned `ScanIterator` (preserving `offset`/`limit` pagination), RAII auto-rollback on scope exit, and SQL-standard nested savepoints (`set_savepoint`, `rollback_to_savepoint`, `release_savepoint`).
+  - Built optional **Pessimistic 2PL** exclusive key locking (`put`, `remove`, `get_for_update`) backed by an $O(|V|)$ Wait-For-Graph (WFG) cycle detector for immediate multi-way deadlock abortion (`StatusCode::Aborted`) and configurable timeouts (`StatusCode::TimedOut`).
+  - Implemented canonical little-endian `TxnWalBatch` (`"VTXB"`) binary framing inside Day 3's CRC32-C `WalRecordType::Batch` records, optional hardware `sync()` durability, and idempotent `recover_from_wal()` replay with `WalRecoveryMode::TruncateCorrupted` torn-tail repair.
+  - Extended `types.hpp` (`Conflict`, `Aborted`, `TimedOut`), `FlushCoordinator` (`WriteBatchOp`, `apply_batch`, `advance_sequence_to`), `MergeIterator` (`min_preserved_snapshot`), and `CompactionEngine` (`set_snapshot_watermark_callback`) so active MVCC snapshots survive live L0 $\rightarrow$ L1 $\rightarrow$ L2 compactions and obsolete versions are automatically garbage-collected once snapshots release.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.22.0`.
+- **Test Suite (`tests/test_transaction.cpp`):**
+  - `test_acid_atomicity_ryow_and_savepoints`
+  - `test_mvcc_snapshot_isolation_and_read_committed`
+  - `test_serializable_ssi_write_skew_and_phantoms`
+  - `test_pessimistic_locking_deadlock_detection_and_timeout`
+  - `test_wal_batch_codec_durability_and_crash_recovery`
+  - `test_compaction_mvcc_snapshot_gc_watermark`
+  - `test_concurrent_mvcc_readers_never_block_writers_stress`
