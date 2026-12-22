@@ -30,12 +30,13 @@
 #include "hnsw_search.hpp"
 #include "hybrid_planner.hpp"
 #include "transaction.hpp"
+#include "wire_protocol.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.22.0";
+inline constexpr const char* VORTEX_VERSION = "0.23.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 22;
+inline constexpr int VORTEX_VERSION_MINOR = 23;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

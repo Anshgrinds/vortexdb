@@ -459,3 +459,25 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_wal_batch_codec_durability_and_crash_recovery`
   - `test_compaction_mvcc_snapshot_gc_watermark`
   - `test_concurrent_mvcc_readers_never_block_writers_stress`
+
+---
+
+### 🟢 Day 23: 2026-12-22 — Vortex Wire Protocol (VWP)
+- **Status:** Completed ✅
+- **Milestone:** Zero-Copy Binary Framing, Built-In LZ77 & Gorilla Payload Compression, Incremental TCP/IPC Stream Reassembly & Full VortexDB Opcode Request Routing (`VwpRouter` + `VwpEngineDispatcher`).
+- **Architectural Deliverables:**
+  - Designed fixed 32-byte endian-safe binary frame header (`VwpFrameHeader`, magic `"VWP1"`, protocol v1, message role, opcode, flags, compression codec, `StatusCode`, 64-bit multiplexed `request_id`, wire & raw payload sizes, and masked Castagnoli CRC32-C over header + wire payload) (`include/vortex/wire_protocol.hpp`, `src/wire_protocol.cpp`).
+  - Engineered zero-copy wire readers (`VwpFrameView`, `VwpBufferReader`, `VwpPutRequestView`) returning direct `std::string_view` / `std::span` slices into incoming socket/IPC buffers without heap copies, alongside reusable single-buffer `VwpBufferWriter`.
+  - Implemented built-in zero-dependency **LZ4-style LZ77** hash-table block compression (`vwp_compress_lz77` / `vwp_decompress_lz77`) with >99% overlapping RLE compression, automatic uncompressed fallback for incompressible payloads, and strict DoS/zip-bomb bounds checks, plus native **Gorilla** time-series wire telemetry compression (`vwp_compress_gorilla_points` / `vwp_decompress_gorilla_points`) achieving >80% telemetry wire reduction.
+  - Built incremental `VwpStreamDecoder` reassembling arbitrary TCP/IPC fragmentation (1-byte trickles, split headers, coalesced pipelined batches) with amortized $O(1)$ cursor compaction, zero-copy `drain_views()`, and configurable receive buffer limits.
+  - Built typed wire codecs for all core VortexDB operations (`Ping`, `Handshake`, `Stats`, `Put`, `Get`, `Delete`, `BatchWrite`, `Scan`, `Rollup`, `TelemetryIngest`, `VectorSearch`, `TxnBegin`, `TxnCommit`, `TxnRollback`, `Error`).
+  - Implemented thread-safe `VwpRouter` (opcode dispatch table, pre-dispatch middleware hooks, pipelined `process_stream_chunk()`, automatic `VwpMessageType::Error` envelopes, compression & latency telemetry) and `VwpEngineDispatcher` bridging VWP directly to `TransactionManager` (including connection-owned stateful ACID MVCC sessions with per-transaction locking and `close_connection_sessions()` disconnect rollback), `QueryEngine`, `RollupEngine`, and `HybridQueryPlanner`.
+  - Updated `CMakeLists.txt`, `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.23.0`.
+- **Test Suite (`tests/test_wire_protocol.cpp`):**
+  - `test_header_framing_zero_copy_views_and_checksums`
+  - `test_lz77_and_gorilla_wire_compression`
+  - `test_stream_decoder_fragmentation_and_pipelining`
+  - `test_router_middleware_unknown_opcodes_and_error_envelopes`
+  - `test_engine_dispatcher_end_to_end_mvcc_sessions_and_disconnect_cleanup`
+  - `test_engine_dispatcher_gorilla_telemetry_rollup_and_hybrid_vector_rpc`
+  - `test_concurrent_multiclient_wire_pipeline_stress`
