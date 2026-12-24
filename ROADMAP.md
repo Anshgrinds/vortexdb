@@ -91,9 +91,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 23: Vortex Wire Protocol (VWP)**
   - Fixed 32-byte little-endian binary frame header (`VWP1` magic, version, message type, opcode, flags, compression, `StatusCode`, 64-bit pipelined `request_id`, wire/raw lengths, masked Castagnoli CRC32-C) with zero-copy `VwpFrameView`, `VwpBufferReader`, and `VwpPutRequestView` wire views.
   - Built-in zero-dependency LZ4-style hash-table **LZ77** block compressor (with incompressible fallback & zip-bomb bounds validation), native **Gorilla** time-series wire telemetry compression, incremental TCP/IPC stream reassembler (`VwpStreamDecoder`), middleware-capable `VwpRouter`, and full `VwpEngineDispatcher` wiring CRUD, Scan, Rollup, Gorilla Ingest, Hybrid Vector Search, and stateful ACID MVCC sessions.
-- [ ] **Day 24: Embedded C API & Fluent C++20 Client Builder**
-  - Stable C ABI header (`vortexdb.h`) for foreign language integration.
-  - Modern C++20 fluent builder interface for idiomatic developer ergonomics.
+- [x] **Day 24: Embedded C API & Fluent C++20 Client Builder**
+  - Stable ISO C11 ABI header (`include/vortex/vortexdb.h` + top-level `include/vortexdb.h`) with fixed-width ABI enums, `struct_size`-versioned option/query/stats structs, zero-exception `extern "C"` boundary (`src/c_api.cpp`), thread-local error diagnostics, binary-safe buffers, streaming scan cursors, rollups, hybrid vector search, and ACID MVCC transactions/snapshots.
+  - Modern C++20 embedded database facade (`VortexDB`) with monadic `Result<T>` and fluent builders (`VortexDBBuilder`, `WriteBatchBuilder`, `TelemetryIngestBuilder`, `ScanQueryBuilder`, `RollupQueryBuilder`, `VectorUpsertBuilder`, `HybridQueryBuilder`, `TransactionBuilder`), SSTable + WAL + HNSW/metadata persistence recovery, and on-demand `VwpEngineDispatcher` bridge (`include/vortex/client.hpp`, `src/client.cpp`).
 - [ ] **Day 25: Async TCP / IPC Server Daemon**
   - High-throughput asynchronous event loop utilizing native Win32 IOCP / POSIX epoll.
   - Connection pooling and thread-pool request distribution.

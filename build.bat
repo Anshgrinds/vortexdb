@@ -24,7 +24,7 @@ if not exist "!VCVARS!" (
 :: Create output directory
 if not exist "bin" mkdir "bin"
 
-set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp"
+set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp src\client.cpp src\c_api.cpp"
 
 echo [INFO] Compiling test_arena (C++20)...
 cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
@@ -261,167 +261,209 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling test_client_builder (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% tests\test_client_builder.cpp ^
+    /Fe:bin\test_client_builder.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_client_builder compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [INFO] Compiling test_c_api (C11 ABI)...
+cl.exe /TC /std:c11 /O2 /W4 /utf-8 /Iinclude /c ^
+    tests\test_c_api.c /Fo:bin\test_c_api.obj
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_c_api C11 compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% bin\test_c_api.obj ^
+    /Fe:bin\test_c_api.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_c_api linking failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/23] Arena Allocator Test:
+echo [TEST 1/25] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/23] Memory-Mapped File Test:
+echo [TEST 2/25] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/23] WAL & CRC32-C Test:
+echo [TEST 3/25] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 4/23] SkipList MemTable Test:
+echo [TEST 4/25] SkipList MemTable Test:
 bin\test_memtable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_memtable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 5/23] Flush Coordinator Test:
+echo [TEST 5/25] Flush Coordinator Test:
 bin\test_flush_coordinator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 6/23] SSTable v1 Test:
+echo [TEST 6/25] SSTable v1 Test:
 bin\test_sstable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_sstable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 7/23] Bloom Filter & Two-Level Index Test:
+echo [TEST 7/25] Bloom Filter & Two-Level Index Test:
 bin\test_bloom_and_two_level_index.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_bloom_and_two_level_index execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 8/23] Gorilla Timestamp Compression Test:
+echo [TEST 8/25] Gorilla Timestamp Compression Test:
 bin\test_gorilla_timestamp.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_timestamp execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 9/23] Gorilla IEEE-754 Value Compression Test:
+echo [TEST 9/25] Gorilla IEEE-754 Value Compression Test:
 bin\test_gorilla_value.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_value execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 10/23] SSTable Block Cache (LRU / 2Q) Test:
+echo [TEST 10/25] SSTable Block Cache (LRU / 2Q) Test:
 bin\test_block_cache.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_block_cache execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 11/23] Multi-Way SSTable Merge Iterator Test:
+echo [TEST 11/25] Multi-Way SSTable Merge Iterator Test:
 bin\test_merge_iterator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_merge_iterator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 12/23] Levelled Compaction Engine Test:
+echo [TEST 12/25] Levelled Compaction Engine Test:
 bin\test_compaction.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_compaction execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 13/23] Point Query ^& Range Scan Pipeline Test:
+echo [TEST 13/25] Point Query ^& Range Scan Pipeline Test:
 bin\test_query_engine.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_query_engine execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 14/23] Time-Series Rollup ^& Downsampling Aggregators Test:
+echo [TEST 14/25] Time-Series Rollup ^& Downsampling Aggregators Test:
 bin\test_rollup.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_rollup execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 15/23] Vector Embedding Storage Format ^& FP16 Test:
+echo [TEST 15/25] Vector Embedding Storage Format ^& FP16 Test:
 bin\test_vector_storage.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_vector_storage execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 16/23] SIMD-Accelerated Distance Metrics Test:
+echo [TEST 16/25] SIMD-Accelerated Distance Metrics Test:
 bin\test_simd_distance.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_simd_distance execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 17/23] Product ^& Scalar Quantization Test:
+echo [TEST 17/25] Product ^& Scalar Quantization Test:
 bin\test_quantization.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_quantization execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 18/23] Inverted File Index (IVF-PQ) Test:
+echo [TEST 18/25] Inverted File Index (IVF-PQ) Test:
 bin\test_ivf_pq.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_ivf_pq execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 19/23] HNSW Multi-Layer Proximity Graph v1 Test:
+echo [TEST 19/25] HNSW Multi-Layer Proximity Graph v1 Test:
 bin\test_hnsw.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hnsw execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 20/23] HNSW Greedy Beam Search ^& SIFT/GloVe Benchmark Test:
+echo [TEST 20/25] HNSW Greedy Beam Search ^& SIFT/GloVe Benchmark Test:
 bin\test_hnsw_beam_search.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hnsw_beam_search execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 21/23] Hybrid Query Planner Test:
+echo [TEST 21/25] Hybrid Query Planner Test:
 bin\test_hybrid_planner.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hybrid_planner execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 22/23] ACID Transaction Manager (MVCC) Test:
+echo [TEST 22/25] ACID Transaction Manager (MVCC) Test:
 bin\test_transaction.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_transaction execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 23/23] Vortex Wire Protocol (VWP) Test:
+echo [TEST 23/25] Vortex Wire Protocol (VWP) Test:
 bin\test_wire_protocol.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wire_protocol execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 24/25] Embedded C++20 Fluent Client Builder Test:
+bin\test_client_builder.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_client_builder execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 25/25] Stable Pure C11 ABI Test:
+bin\test_c_api.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_c_api execution failed!
     exit /b %ERRORLEVEL%
 )
 

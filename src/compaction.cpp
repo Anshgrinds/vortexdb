@@ -577,6 +577,197 @@ Status CompactionEngine::register_sstable(const std::filesystem::path& path,
     return Status::OK();
 }
 
+Status CompactionEngine::recover_from_data_dir(size_t* out_loaded_files) {
+    if (out_loaded_files != nullptr) {
+        *out_loaded_files = 0;
+    }
+
+    std::error_code ec;
+    if (!std::filesystem::exists(options_.data_dir, ec) || ec) {
+        return Status::OK();
+    }
+
+    struct DiscoveredFile {
+        size_t level{0};
+        uint64_t file_number{0};
+        std::filesystem::path path;
+    };
+
+    auto parse_sstable_filename = [](const std::string& name,
+                                     size_t& out_level,
+                                     uint64_t& out_file_num) -> bool {
+        if (name.size() < 7 || name[0] != 'L') {
+            return false;
+        }
+        const std::string_view sv(name);
+        if (sv.size() <= 4 || sv.substr(sv.size() - 4) != ".sst") {
+            return false;
+        }
+        const size_t underscore = sv.find('_');
+        if (underscore == std::string_view::npos || underscore <= 1 ||
+            underscore + 1 >= sv.size() - 4) {
+            return false;
+        }
+
+        const std::string_view level_sv = sv.substr(1, underscore - 1);
+        const std::string_view num_sv = sv.substr(underscore + 1, (sv.size() - 4) - (underscore + 1));
+
+        size_t lvl = 0;
+        for (char c : level_sv) {
+            if (c < '0' || c > '9') return false;
+            lvl = lvl * 10 + static_cast<size_t>(c - '0');
+        }
+        uint64_t fnum = 0;
+        for (char c : num_sv) {
+            if (c < '0' || c > '9') return false;
+            if (fnum > (std::numeric_limits<uint64_t>::max)() / 10) return false;
+            fnum = fnum * 10 + static_cast<uint64_t>(c - '0');
+        }
+        if (fnum == 0) {
+            return false;
+        }
+        out_level = lvl;
+        out_file_num = fnum;
+        return true;
+    };
+
+    std::vector<DiscoveredFile> discovered;
+    for (const auto& entry : std::filesystem::directory_iterator(options_.data_dir, ec)) {
+        if (ec) {
+            return Status::IOError("Failed to enumerate SSTable data_dir: " + ec.message());
+        }
+        if (!entry.is_regular_file(ec) || ec) {
+            ec.clear();
+            continue;
+        }
+        const std::string fname = entry.path().filename().string();
+        if (fname.size() > 8 &&
+            std::string_view(fname).substr(fname.size() - 8) == ".sst.tmp") {
+            std::error_code rm_ec;
+            std::filesystem::remove(entry.path(), rm_ec);
+            continue;
+        }
+        size_t lvl = 0;
+        uint64_t fnum = 0;
+        if (parse_sstable_filename(fname, lvl, fnum)) {
+            if (lvl >= options_.num_levels) {
+                return Status::Corruption(
+                    "Recovered SSTable level exceeds configured num_levels: " + fname);
+            }
+            discovered.push_back(DiscoveredFile{lvl, fnum, entry.path()});
+        }
+    }
+
+    std::sort(discovered.begin(), discovered.end(),
+              [](const DiscoveredFile& a, const DiscoveredFile& b) {
+                  if (a.level != b.level) return a.level < b.level;
+                  return a.file_number < b.file_number;
+              });
+
+    std::vector<TableFileMeta> loaded;
+    loaded.reserve(discovered.size());
+    uint64_t max_file_num = 0;
+
+    for (const auto& df : discovered) {
+        std::unique_ptr<SSTableReader> raw_reader;
+        Status s = SSTableReader::open(df.path, raw_reader, options_.sstable_options);
+        if (!s.ok()) {
+            return s;
+        }
+        const SSTableMetadata sst_meta = raw_reader->metadata();
+        if (sst_meta.entry_count == 0) {
+            continue;
+        }
+        MemTableKey smallest_mk;
+        MemTableKey largest_mk;
+        s = raw_reader->key_bounds(smallest_mk, largest_mk);
+        if (!s.ok()) {
+            return s;
+        }
+
+        TableFileMeta meta;
+        meta.file_number = df.file_number;
+        meta.level = df.level;
+        meta.path = df.path;
+        meta.file_size = sst_meta.file_size;
+        meta.entry_count = sst_meta.entry_count;
+        meta.min_sequence = sst_meta.min_sequence;
+        meta.max_sequence = sst_meta.max_sequence;
+        meta.smallest_key = UserKey{smallest_mk.series_id, smallest_mk.timestamp};
+        meta.largest_key = UserKey{largest_mk.series_id, largest_mk.timestamp};
+        meta.has_keys = true;
+        meta.reader = std::shared_ptr<const SSTableReader>(std::move(raw_reader));
+
+        if (df.file_number > max_file_num) {
+            max_file_num = df.file_number;
+        }
+        loaded.push_back(std::move(meta));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        if (stopping_) {
+            return Status::InvalidArgument("CompactionEngine is shut down");
+        }
+
+        // Verify invariants before mutating state so recovery is atomic.
+        for (size_t i = 0; i < loaded.size(); ++i) {
+            const auto& meta = loaded[i];
+            for (size_t j = i + 1; j < loaded.size(); ++j) {
+                if (loaded[j].file_number == meta.file_number) {
+                    return Status::Corruption(
+                        "Duplicate SSTable file_number found on disk during recovery");
+                }
+                if (options_.strategy == CompactionStrategy::Levelled &&
+                    meta.level >= 1 && loaded[j].level == meta.level &&
+                    loaded[j].overlaps(meta)) {
+                    return Status::Corruption(
+                        "Overlapping SSTables found in levelled tier L" +
+                        std::to_string(meta.level) + " during recovery");
+                }
+            }
+            for (const auto& lvl : levels_) {
+                for (const auto& existing : lvl) {
+                    if (existing.file_number == meta.file_number) {
+                        return Status::AlreadyExists(
+                            "Duplicate SSTable file_number during recovery");
+                    }
+                }
+            }
+            if (options_.strategy == CompactionStrategy::Levelled && meta.level >= 1) {
+                for (const auto& existing : levels_[meta.level]) {
+                    if (existing.overlaps(meta)) {
+                        return Status::Corruption(
+                            "Overlapping SSTables found in levelled tier L" +
+                            std::to_string(meta.level) + " during recovery");
+                    }
+                }
+            }
+        }
+
+        for (auto& meta : loaded) {
+            const size_t lvl = meta.level;
+            levels_[lvl].push_back(std::move(meta));
+        }
+        for (size_t lvl = 0; lvl < levels_.size(); ++lvl) {
+            sort_level_files(levels_[lvl], options_.strategy, lvl);
+        }
+        if (max_file_num >= next_file_number_) {
+            next_file_number_ = max_file_num + 1;
+        }
+        if (!loaded.empty()) {
+            ++version_;
+            stats_.current_version = version_;
+        }
+    }
+
+    if (out_loaded_files != nullptr) {
+        *out_loaded_files = loaded.size();
+    }
+    state_cv_.notify_all();
+    return Status::OK();
+}
+
 double CompactionEngine::compute_level_score_locked(size_t level) const {
     if (level >= options_.num_levels) {
         return 0.0;

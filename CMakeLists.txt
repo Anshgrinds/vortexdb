@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.23.0 LANGUAGES CXX)
+project(vortexdb VERSION 0.24.0 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,6 +38,8 @@ add_library(vortexdb
     src/hybrid_planner.cpp
     src/transaction.cpp
     src/wire_protocol.cpp
+    src/client.cpp
+    src/c_api.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -281,3 +287,24 @@ else()
     target_compile_options(test_wire_protocol PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME WireProtocolTest COMMAND test_wire_protocol)
+
+# 24. Embedded C++20 Fluent Client Builder Test (Day 24)
+add_executable(test_client_builder tests/test_client_builder.cpp)
+target_link_libraries(test_client_builder PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_client_builder PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_client_builder PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME ClientBuilderTest COMMAND test_client_builder)
+
+# 25. Stable Pure C11 ABI Test (Day 24)
+add_executable(test_c_api tests/test_c_api.c)
+target_link_libraries(test_c_api PRIVATE vortexdb)
+set_target_properties(test_c_api PROPERTIES LINKER_LANGUAGE CXX)
+if(MSVC)
+    target_compile_options(test_c_api PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(test_c_api PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME CApiTest COMMAND test_c_api)

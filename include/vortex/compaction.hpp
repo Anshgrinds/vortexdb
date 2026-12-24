@@ -332,6 +332,13 @@ public:
                                           TableFileMeta* out_meta = nullptr);
 
     /**
+     * @brief Recover persisted `L<level>_<file_number>.sst` files from `options().data_dir`,
+     *        cleaning stale `.tmp` artifacts and advancing `next_file_number_` beyond all
+     *        recovered file numbers so subsequent flushes/compactions never collide.
+     */
+    [[nodiscard]] Status recover_from_data_dir(size_t* out_loaded_files = nullptr);
+
+    /**
      * @brief Inspect the highest-priority scheduled compaction plan, if any level needs compaction.
      */
     [[nodiscard]] std::optional<CompactionPlan> pick_compaction() const;

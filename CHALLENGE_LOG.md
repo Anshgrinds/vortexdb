@@ -481,3 +481,32 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_engine_dispatcher_end_to_end_mvcc_sessions_and_disconnect_cleanup`
   - `test_engine_dispatcher_gorilla_telemetry_rollup_and_hybrid_vector_rpc`
   - `test_concurrent_multiclient_wire_pipeline_stress`
+
+
+---
+
+### 🟢 Day 24: 2026-12-24 — Embedded C API & Fluent C++20 Client Builder
+- **Status:** Completed ✅
+- **Milestone:** Stable ISO C11 ABI (`vortexdb.h`) for Foreign-Language FFI & Modern C++20 Embedded `VortexDB` Facade with Monadic `Result<T>` and Fluent Query/Write/Vector/Transaction Builders.
+- **Architectural Deliverables:**
+  - Implemented unified embedded database facade `VortexDB` (`include/vortex/client.hpp`, `src/client.cpp`) coordinating `BlockCache`, `CompactionEngine`, `FlushCoordinator`, `QueryEngine`, `RollupEngine`, `TransactionManager`, optional `HnswIndex` + `HybridQueryPlanner` (guarded by `std::shared_mutex` for concurrent vector reads alongside serialized vector mutations), and on-demand `VwpEngineDispatcher` wiring in strict reverse-dependency teardown order.
+  - Designed exception-free C++20 `Result<T>` supporting move-only handles (`std::unique_ptr<VortexDB>`, `Transaction`, `ManagedSnapshot`, `ScanIterator`) with monadic `.transform()`, `.and_then()`, and `.value_or()` combinators.
+  - Engineered 8 idiomatic fluent builders: `VortexDBBuilder`, `WriteBatchBuilder` (KV + Float64LE/Float32LE + LSM vector payloads), `TelemetryIngestBuilder` (raw points + Gorilla block ingestion), `ScanQueryBuilder` (bounds, exclusive endpoints, pagination, streaming `for_each`, zero-copy `cursor`), `RollupQueryBuilder` (tumbling/sliding, multi-series, Gorilla stream export), `VectorUpsertBuilder` (with optional correlated LSM metric writes), `HybridQueryBuilder` (temporal windows, tag bitmasks, LSM metric/rollup joins, score fusion, `EXPLAIN`), and `TransactionBuilder` (Isolation/Concurrency overrides + automatic conflict-retry `run()`).
+  - Added full durable directory persistence & restart recovery: extended `CompactionEngine::recover_from_data_dir()` (`include/vortex/compaction.hpp`, `src/compaction.cpp`) to recover persisted `L<level>_<filenum>.sst` files without filename collisions, paired with WAL batch replay and atomic CRC32-C checksummed `vectors.vtxhnsw` + `vectors.vtxmeta` manifests.
+  - Engineered stable ISO C99/C11 ABI (`include/vortex/vortexdb.h`, top-level `include/vortexdb.h`, `src/c_api.cpp`) ready for Python `ctypes`/`cffi` (Day 29), Rust, Go, and pure C callers: `VORTEX_API` export macros, fixed-width ABI enums, `struct_size`-versioned structs initialized by `vortex_*_default()`, zero-exception `extern "C"` boundary, thread-local `vortex_last_error_message()`, binary-safe `vortex_bytes_t`, opaque handles (`vortex_db_t`, `vortex_write_batch_t`, `vortex_scan_iter_t`, `vortex_txn_t`, `vortex_snapshot_t`), and full CRUD/Batch/Scan/Rollup/Vector/Hybrid/MVCC API coverage.
+  - Enabled C11 + C++20 builds in `CMakeLists.txt`, updated `include/vortex/vortex.hpp`, `build.bat`, `README.md`, and `ROADMAP.md` to version `0.24.0`.
+- **Test Suites (`tests/test_client_builder.cpp` & pure C11 `tests/test_c_api.c`):**
+  - C++20 (`ClientBuilderTest`):
+    - `test_fluent_builder_lifecycle_crud_and_monadic_result`
+    - `test_write_batch_scan_builder_and_gorilla_telemetry`
+    - `test_rollup_builder_tumbling_sliding_and_gorilla_stream`
+    - `test_acid_mvcc_transactions_savepoints_snapshots_and_retries`
+    - `test_vector_and_hybrid_query_builder_with_lsm_and_rollup_joins`
+    - `test_persistence_checkpoint_reopen_wal_and_wire_dispatcher`
+    - `test_concurrent_embedded_workload_stress`
+  - Pure C11 (`CApiTest`):
+    - `test_c_version_abi_and_error_diagnostics`
+    - `test_c_crud_binary_payloads_and_write_batches`
+    - `test_c_scan_cursor_and_rollup_analytics`
+    - `test_c_acid_mvcc_transactions_savepoints_and_snapshots`
+    - `test_c_vector_hybrid_search_explain_and_persistence`
