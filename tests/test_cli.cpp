@@ -271,29 +271,32 @@ void test_embedded_repl_vector_and_hybrid_explain_search() {
 
     VORTEX_CHECK(cli.execute_line("VECTOR INIT 4 l2 fp32").status.ok());
     VORTEX_CHECK(
-        cli.execute_line("VECTOR PUT 101 [1.0, 0.0, 0.0, 0.0] SERIES 5 TS 1000 TAGS 1 METRIC 95.5")
+        cli.execute_line(
+               "VECTOR PUT 101001 [1.0, 0.0, 0.0, 0.0] SERIES 5 TS 1000 TAGS 1 METRIC 95.5")
             .status.ok());
     VORTEX_CHECK(
-        cli.execute_line("VECTOR PUT 102 [0.9, 0.1, 0.0, 0.0] SERIES 5 TS 2000 TAGS 1 METRIC 20.0")
+        cli.execute_line(
+               "VECTOR PUT 102002 [0.9, 0.1, 0.0, 0.0] SERIES 5 TS 2000 TAGS 1 METRIC 20.0")
             .status.ok());
     VORTEX_CHECK(
-        cli.execute_line("VECTOR PUT 103 [0.0, 1.0, 0.0, 0.0] SERIES 5 TS 3000 TAGS 2 METRIC 99.0")
+        cli.execute_line(
+               "VECTOR PUT 103003 [0.0, 1.0, 0.0, 0.0] SERIES 5 TS 3000 TAGS 2 METRIC 99.0")
             .status.ok());
 
-    auto vg = cli.execute_line("VECTOR GET 101");
-    VORTEX_CHECK(vg.status.ok() && vg.output.find("101") != std::string::npos);
+    auto vg = cli.execute_line("VECTOR GET 101001");
+    VORTEX_CHECK(vg.status.ok() && vg.output.find("101001") != std::string::npos);
 
     // Hybrid search filtering by temporal window + tag bitmask + LSM correlated metric + EXPLAIN
     auto vs = cli.execute_line(
         "VECTOR SEARCH [1.0, 0.0, 0.0, 0.0] TOP 3 FROM 500 TO 2500 SERIES 5 TAGS 1 METRIC_MIN 80.0 EXPLAIN");
     VORTEX_CHECK(vs.status.ok());
-    VORTEX_CHECK(vs.output.find("101") != std::string::npos);
+    VORTEX_CHECK(vs.output.find("101001") != std::string::npos);
     VORTEX_CHECK(vs.output.find("95.5") != std::string::npos);
-    VORTEX_CHECK(vs.output.find("102") == std::string::npos); // filtered out by METRIC_MIN 80.0
-    VORTEX_CHECK(vs.output.find("103") == std::string::npos); // filtered out by TAGS 1 & window
+    VORTEX_CHECK(vs.output.find("102002") == std::string::npos); // filtered out by METRIC_MIN 80.0
+    VORTEX_CHECK(vs.output.find("103003") == std::string::npos); // filtered out by TAGS 1 & window
 
-    VORTEX_CHECK(cli.execute_line("VECTOR DEL 101").status.ok());
-    VORTEX_CHECK(cli.execute_line("VECTOR GET 101").status.code() == StatusCode::NotFound);
+    VORTEX_CHECK(cli.execute_line("VECTOR DEL 101001").status.ok());
+    VORTEX_CHECK(cli.execute_line("VECTOR GET 101001").status.code() == StatusCode::NotFound);
 
     std::cout << "  [PASS] test_embedded_repl_vector_and_hybrid_explain_search\n";
 }
