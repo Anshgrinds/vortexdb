@@ -403,7 +403,7 @@ void test_streaming_json_and_ndjson_telemetry_ingest() {
             out << "{\"series_id\": 70, \"timestamp\": " << (1000 + i * 100)
                 << ", \"value\": " << (10.0 + i)
                 << ", \"meta\": {\"host\": \"edge-01\", \"flags\": [1, 2, true, null]}"
-                << ", \"vector\": [" << (i == 15 ? "1.0" : "0.0") << ", 0.5, 0.25, 0.1]"
+                << ", \"vector\": [" << (static_cast<double>(i) * 0.1) << ", 0.5, 0.25, 0.1]"
                 << ", \"vector_id\": " << (7000 + i) << ", \"tags\": 4}\n";
         }
         out << "{\"series_id\": 71, \"timestamp\": 9000, \"value\": \"event: \\\"boot\\\"\"}\n";
@@ -416,7 +416,7 @@ void test_streaming_json_and_ndjson_telemetry_ingest() {
     auto ev = cli.embedded_db()->get(71, 9000);
     VORTEX_CHECK(ev.ok() && ev.value() == "event: \"boot\"");
 
-    auto vh = cli.execute_line("VECTOR SEARCH [1.0, 0.5, 0.25, 0.1] TOP 1 TAGS 4");
+    auto vh = cli.execute_line("VECTOR SEARCH [1.5, 0.5, 0.25, 0.1] TOP 1 TAGS 4");
     VORTEX_CHECK(vh.status.ok() && vh.output.find("7015") != std::string::npos);
 
     // 2. Streaming JSON array `[ {...}, ... ]`
