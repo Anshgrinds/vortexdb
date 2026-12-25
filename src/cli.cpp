@@ -338,7 +338,7 @@ public:
                 HnswConfig hcfg{};
                 hcfg.dimensions = static_cast<uint32_t>(rec.vector_values.size());
                 hcfg.metric = MetricType::L2Distance;
-                hcfg.precision = VectorPrecision::FP32;
+                hcfg.storage_precision = VectorPrecision::FP32;
                 Status en_st = db_->enable_vector_index(hcfg);
                 if (!en_st.ok()) {
                     return en_st;
@@ -2834,8 +2834,8 @@ CliCommandResult CliReplEngine::execute_line(std::string_view line) {
                 if (opt == "l2") hcfg.metric = MetricType::L2Distance;
                 else if (opt == "cosine") hcfg.metric = MetricType::CosineSimilarity;
                 else if (opt == "dot") hcfg.metric = MetricType::DotProduct;
-                else if (opt == "fp32") hcfg.precision = VectorPrecision::FP32;
-                else if (opt == "fp16") hcfg.precision = VectorPrecision::FP16;
+                else if (opt == "fp32") hcfg.storage_precision = VectorPrecision::FP32;
+                else if (opt == "fp16") hcfg.storage_precision = VectorPrecision::FP16;
                 else return finish(Status::InvalidArgument("Unknown VECTOR INIT option: " + opt), "");
             }
             Status st = impl_->db->enable_vector_index(hcfg);

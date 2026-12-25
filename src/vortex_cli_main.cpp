@@ -267,7 +267,7 @@ int main(int argc, char* argv[]) {
             opts.enable_vector_index = true;
             opts.vector_config.dimensions = vector_dims;
             opts.vector_config.metric = vector_metric;
-            opts.vector_config.precision = vector_precision;
+            opts.vector_config.storage_precision = vector_precision;
         }
         conn_st = cli.open_disk(data_dir, opts);
     } else {
@@ -276,7 +276,7 @@ int main(int argc, char* argv[]) {
             opts.enable_vector_index = true;
             opts.vector_config.dimensions = vector_dims;
             opts.vector_config.metric = vector_metric;
-            opts.vector_config.precision = vector_precision;
+            opts.vector_config.storage_precision = vector_precision;
         }
         conn_st = cli.open_in_memory(opts);
     }
