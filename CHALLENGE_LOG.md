@@ -510,3 +510,29 @@ Daily verified log of engineering commits, technical milestones, and test output
     - `test_c_scan_cursor_and_rollup_analytics`
     - `test_c_acid_mvcc_transactions_savepoints_and_snapshots`
     - `test_c_vector_hybrid_search_explain_and_persistence`
+
+
+---
+
+### 🟢 Day 25: 2026-12-25 — Async TCP / IPC Server Daemon
+- **Status:** Completed ✅
+- **Milestone:** Native Cross-Platform Asynchronous I/O Reactor (**Win32 IOCP** / **Linux `epoll`** / **macOS `kqueue`**), Dual TCP & Local IPC Multiplexing, Bounded `WorkerThreadPool` Per-Connection Strand Execution, Persistent `VwpTransportClient`, Thread-Safe `ConnectionPool`, and Standalone `vortexd` Server Daemon.
+- **Architectural Deliverables:**
+  - Implemented `AsyncServer`, `AsyncServerConfig`, `AsyncServerStats`, `WorkerThreadPool`, `ThreadPoolStats`, `VwpEndpoint`, `VwpTransportClient`, `ConnectionPool`, `ConnectionPoolConfig`, `ConnectionPoolStats`, and RAII `PooledConnection` (`include/vortex/server.hpp`, `src/server.cpp`).
+  - Engineered three native zero-dependency platform event loops cleanly encapsulated behind PIMPL with zero OS header leakage in public headers:
+    - **Windows (`Win32-IOCP`):** `CreateIoCompletionPort` + `GetQueuedCompletionStatus` + `PostQueuedCompletionStatus` multiplexing Winsock2 overlapped `AcceptEx`/`WSARecv`/`WSASend` TCP sockets AND overlapped Win32 Named Pipes (`\\.\pipe\...` with multi-instance accept backlog) on the same completion port, with safe shutdown drain of all pending `OVERLAPPED` contexts.
+    - **Linux (`Linux-epoll`):** `epoll_create1(EPOLL_CLOEXEC)` + `eventfd` wakeup + non-blocking `AF_INET` TCP and `AF_UNIX` stream sockets with `MSG_NOSIGNAL` and dynamic `EPOLLOUT` arming.
+    - **macOS/BSD (`macOS-kqueue`):** `kqueue`/`kevent` with `EVFILT_USER` (`NOTE_TRIGGER`) wakeup, `SO_NOSIGPIPE`, and dynamic `EVFILT_WRITE` arming across TCP and `AF_UNIX` IPC sockets.
+  - Built bounded-backpressure `WorkerThreadPool` paired with **per-connection serialized execution strands** (fair batch quantum), guaranteeing strict FIFO execution for pipelined VWP batches and stateful ACID MVCC transactions on each connection while executing independent connections in parallel across worker threads.
+  - Implemented automatic disconnect & idle-reaper session cleanup invoking `VwpEngineDispatcher::close_connection_sessions()` strictly after in-flight strands exit (preventing leaked MVCC transactions or pessimistic locks), connection limit enforcement (`max_connections`), slow-consumer outbound caps, and structured `VwpMessageType::Error` framing + stream isolation on wire corruption.
+  - Built persistent TCP/IPC `VwpTransportClient` (timed non-blocking connect, coalesced `call_pipelined()`, LZ77 wire compression, and full typed VortexDB RPC helpers) and thread-safe `ConnectionPool` supporting `warm_up()`, LIFO socket reuse, timed blocking `acquire()`, VWP `Ping` health checks, idle TTL eviction, and RAII `PooledConnection::invalidate()`.
+  - Shipped standalone `vortexd` server daemon binary (`src/vortexd_main.cpp`) with CLI options for persistent/in-memory storage, TCP/IPC dual-binding, HNSW vector indexing, LZ77 wire compression, and clean `SIGINT`/`SIGTERM`/Win32 console-ctrl checkpoint shutdown.
+  - Linked `ws2_32` on Windows and added `vortexd` + `AsyncServerTest` in `CMakeLists.txt`, updated `build.bat`, `include/vortex/vortex.hpp`, `include/vortex/vortexdb.h`, `src/client.cpp`, `src/c_api.cpp`, `tests/test_c_api.c`, `README.md`, and `ROADMAP.md` to version `0.25.0`.
+- **Test Suite (`tests/test_server.cpp` — 26th CTest target):**
+  - `test_worker_thread_pool_distribution_and_backpressure`
+  - `test_async_tcp_server_full_vwp_rpc_and_pipelining`
+  - `test_async_ipc_transport_named_pipe_or_unix_socket`
+  - `test_stateful_mvcc_transactions_and_disconnect_cleanup`
+  - `test_connection_pool_reuse_limits_health_checks_and_recovery`
+  - `test_connection_limits_idle_timeout_and_protocol_corruption`
+  - `test_high_concurrency_async_server_stress_and_throughput`

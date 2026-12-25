@@ -94,9 +94,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 24: Embedded C API & Fluent C++20 Client Builder**
   - Stable ISO C11 ABI header (`include/vortex/vortexdb.h` + top-level `include/vortexdb.h`) with fixed-width ABI enums, `struct_size`-versioned option/query/stats structs, zero-exception `extern "C"` boundary (`src/c_api.cpp`), thread-local error diagnostics, binary-safe buffers, streaming scan cursors, rollups, hybrid vector search, and ACID MVCC transactions/snapshots.
   - Modern C++20 embedded database facade (`VortexDB`) with monadic `Result<T>` and fluent builders (`VortexDBBuilder`, `WriteBatchBuilder`, `TelemetryIngestBuilder`, `ScanQueryBuilder`, `RollupQueryBuilder`, `VectorUpsertBuilder`, `HybridQueryBuilder`, `TransactionBuilder`), SSTable + WAL + HNSW/metadata persistence recovery, and on-demand `VwpEngineDispatcher` bridge (`include/vortex/client.hpp`, `src/client.cpp`).
-- [ ] **Day 25: Async TCP / IPC Server Daemon**
-  - High-throughput asynchronous event loop utilizing native Win32 IOCP / POSIX epoll.
-  - Connection pooling and thread-pool request distribution.
+- [x] **Day 25: Async TCP / IPC Server Daemon**
+  - Native platform asynchronous event loop (`AsyncServer`) utilizing **Win32 IOCP** (overlapped `AcceptEx` / `WSARecv` / `WSASend` + overlapped Named Pipes `\\.\pipe\...` on the same completion port), **Linux `epoll`** (`epoll_create1` + `eventfd` + non-blocking TCP / `AF_UNIX`), and **macOS `kqueue`** (`EVFILT_READ`/`EVFILT_WRITE` + `EVFILT_USER` + non-blocking TCP / `AF_UNIX`).
+  - Per-connection serialized execution strands scheduled onto a bounded-backpressure `WorkerThreadPool` preserving FIFO pipelined VWP & stateful MVCC transaction ordering while scaling independent connections across worker cores, with automatic disconnect/idle-reaper session rollback, standalone `vortexd` daemon binary, persistent TCP/IPC `VwpTransportClient`, and thread-safe `ConnectionPool` (`PooledConnection` RAII leases, warm-up, health checks, TTL eviction).
 - [ ] **Day 26: Interactive REPL CLI (`vortex-cli`)**
   - Command-line interface with query execution, tabular formatting, and real-time statistics.
   - Ingest mode for streaming CSV / JSON telemetry files.

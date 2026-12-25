@@ -33,12 +33,13 @@
 #include "wire_protocol.hpp"
 #include "client.hpp"
 #include "vortexdb.h"
+#include "server.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.24.0";
+inline constexpr const char* VORTEX_VERSION = "0.25.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 24;
+inline constexpr int VORTEX_VERSION_MINOR = 25;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

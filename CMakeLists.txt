@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.24.0 LANGUAGES C CXX)
+project(vortexdb VERSION 0.25.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -40,9 +40,13 @@ add_library(vortexdb
     src/wire_protocol.cpp
     src/client.cpp
     src/c_api.cpp
+    src/server.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
+if(WIN32)
+    target_link_libraries(vortexdb PUBLIC ws2_32)
+endif()
 
 target_include_directories(vortexdb PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -308,3 +312,22 @@ else()
     target_compile_options(test_c_api PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME CApiTest COMMAND test_c_api)
+
+# Standalone Async TCP / IPC Server Daemon Binary (Day 25)
+add_executable(vortexd src/vortexd_main.cpp)
+target_link_libraries(vortexd PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(vortexd PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(vortexd PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# 26. Async TCP / IPC Server Daemon & Connection Pool Test (Day 25)
+add_executable(test_server tests/test_server.cpp)
+target_link_libraries(test_server PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_server PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_server PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME AsyncServerTest COMMAND test_server)
