@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.25.0 LANGUAGES C CXX)
+project(vortexdb VERSION 0.26.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -41,6 +41,7 @@ add_library(vortexdb
     src/client.cpp
     src/c_api.cpp
     src/server.cpp
+    src/cli.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -331,3 +332,22 @@ else()
     target_compile_options(test_server PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME AsyncServerTest COMMAND test_server)
+
+# Standalone Interactive REPL CLI Binary (Day 26)
+add_executable(vortex-cli src/vortex_cli_main.cpp)
+target_link_libraries(vortex-cli PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(vortex-cli PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(vortex-cli PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# 27. Interactive REPL CLI, Tabular Formatter & Streaming Ingest Test (Day 26)
+add_executable(test_cli tests/test_cli.cpp)
+target_link_libraries(test_cli PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_cli PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_cli PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME CliReplTest COMMAND test_cli)

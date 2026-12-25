@@ -24,7 +24,7 @@ if not exist "!VCVARS!" (
 :: Create output directory
 if not exist "bin" mkdir "bin"
 
-set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp src\client.cpp src\c_api.cpp src\server.cpp"
+set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp src\client.cpp src\c_api.cpp src\server.cpp src\cli.cpp"
 set "WIN_LIBS=ws2_32.lib"
 
 echo [INFO] Compiling test_arena (C++20)...
@@ -310,188 +310,215 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling vortex-cli (Interactive REPL CLI)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% src\vortex_cli_main.cpp %WIN_LIBS% ^
+    /Fe:bin\vortex-cli.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] vortex-cli compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [INFO] Compiling test_cli (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% tests\test_cli.cpp %WIN_LIBS% ^
+    /Fe:bin\test_cli.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_cli compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
-echo [TEST 1/26] Arena Allocator Test:
+echo [TEST 1/27] Arena Allocator Test:
 bin\test_arena.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_arena execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 2/26] Memory-Mapped File Test:
+echo [TEST 2/27] Memory-Mapped File Test:
 bin\test_mmap.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_mmap execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 3/26] WAL & CRC32-C Test:
+echo [TEST 3/27] WAL & CRC32-C Test:
 bin\test_wal.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wal execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 4/26] SkipList MemTable Test:
+echo [TEST 4/27] SkipList MemTable Test:
 bin\test_memtable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_memtable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 5/26] Flush Coordinator Test:
+echo [TEST 5/27] Flush Coordinator Test:
 bin\test_flush_coordinator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_flush_coordinator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 6/26] SSTable v1 Test:
+echo [TEST 6/27] SSTable v1 Test:
 bin\test_sstable.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_sstable execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 7/26] Bloom Filter & Two-Level Index Test:
+echo [TEST 7/27] Bloom Filter & Two-Level Index Test:
 bin\test_bloom_and_two_level_index.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_bloom_and_two_level_index execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 8/26] Gorilla Timestamp Compression Test:
+echo [TEST 8/27] Gorilla Timestamp Compression Test:
 bin\test_gorilla_timestamp.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_timestamp execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 9/26] Gorilla IEEE-754 Value Compression Test:
+echo [TEST 9/27] Gorilla IEEE-754 Value Compression Test:
 bin\test_gorilla_value.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_gorilla_value execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 10/26] SSTable Block Cache (LRU / 2Q) Test:
+echo [TEST 10/27] SSTable Block Cache (LRU / 2Q) Test:
 bin\test_block_cache.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_block_cache execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 11/26] Multi-Way SSTable Merge Iterator Test:
+echo [TEST 11/27] Multi-Way SSTable Merge Iterator Test:
 bin\test_merge_iterator.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_merge_iterator execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 12/26] Levelled Compaction Engine Test:
+echo [TEST 12/27] Levelled Compaction Engine Test:
 bin\test_compaction.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_compaction execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 13/26] Point Query ^& Range Scan Pipeline Test:
+echo [TEST 13/27] Point Query ^& Range Scan Pipeline Test:
 bin\test_query_engine.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_query_engine execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 14/26] Time-Series Rollup ^& Downsampling Aggregators Test:
+echo [TEST 14/27] Time-Series Rollup ^& Downsampling Aggregators Test:
 bin\test_rollup.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_rollup execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 15/26] Vector Embedding Storage Format ^& FP16 Test:
+echo [TEST 15/27] Vector Embedding Storage Format ^& FP16 Test:
 bin\test_vector_storage.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_vector_storage execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 16/26] SIMD-Accelerated Distance Metrics Test:
+echo [TEST 16/27] SIMD-Accelerated Distance Metrics Test:
 bin\test_simd_distance.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_simd_distance execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 17/26] Product ^& Scalar Quantization Test:
+echo [TEST 17/27] Product ^& Scalar Quantization Test:
 bin\test_quantization.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_quantization execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 18/26] Inverted File Index (IVF-PQ) Test:
+echo [TEST 18/27] Inverted File Index (IVF-PQ) Test:
 bin\test_ivf_pq.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_ivf_pq execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 19/26] HNSW Multi-Layer Proximity Graph v1 Test:
+echo [TEST 19/27] HNSW Multi-Layer Proximity Graph v1 Test:
 bin\test_hnsw.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hnsw execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 20/26] HNSW Greedy Beam Search ^& SIFT/GloVe Benchmark Test:
+echo [TEST 20/27] HNSW Greedy Beam Search ^& SIFT/GloVe Benchmark Test:
 bin\test_hnsw_beam_search.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hnsw_beam_search execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 21/26] Hybrid Query Planner Test:
+echo [TEST 21/27] Hybrid Query Planner Test:
 bin\test_hybrid_planner.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_hybrid_planner execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 22/26] ACID Transaction Manager (MVCC) Test:
+echo [TEST 22/27] ACID Transaction Manager (MVCC) Test:
 bin\test_transaction.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_transaction execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 23/26] Vortex Wire Protocol (VWP) Test:
+echo [TEST 23/27] Vortex Wire Protocol (VWP) Test:
 bin\test_wire_protocol.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_wire_protocol execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 24/26] Embedded C++20 Fluent Client Builder Test:
+echo [TEST 24/27] Embedded C++20 Fluent Client Builder Test:
 bin\test_client_builder.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_client_builder execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 25/26] Stable Pure C11 ABI Test:
+echo [TEST 25/27] Stable Pure C11 ABI Test:
 bin\test_c_api.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_c_api execution failed!
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 26/26] Async TCP / IPC Server Daemon Test:
+echo [TEST 26/27] Async TCP / IPC Server Daemon Test:
 bin\test_server.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_server execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 27/27] Interactive REPL CLI ^& Streaming Ingest Test:
+bin\test_cli.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_cli execution failed!
     exit /b %ERRORLEVEL%
 )
 

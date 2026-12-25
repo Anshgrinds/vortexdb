@@ -536,3 +536,26 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_connection_pool_reuse_limits_health_checks_and_recovery`
   - `test_connection_limits_idle_timeout_and_protocol_corruption`
   - `test_high_concurrency_async_server_stress_and_throughput`
+
+
+---
+
+### 🟢 Day 26: 2026-12-25 — Interactive REPL CLI (`vortex-cli`)
+- **Status:** Completed ✅
+- **Milestone:** Dual-Mode Interactive REPL Engine (`CliReplEngine`), Multi-Format Tabular Renderer (`Table`/`Compact`/`CSV`/`JSON`), Real-Time Engine & Daemon Statistics (`STATS`/`WATCH STATS`), Constant-Memory Streaming CSV/JSON/NDJSON Telemetry File Ingestor (`TelemetryStreamIngestor`), and Standalone `vortex-cli` Binary.
+- **Architectural Deliverables:**
+  - Implemented `CliReplEngine`, `TableFormatter`, `TelemetryStreamIngestor`, `tokenize_cli_line`, `CliConfig`, `CliCommandResult`, `TelemetryIngestOptions`, and `IngestReport` (`include/vortex/cli.hpp`, `src/cli.cpp`).
+  - Built shell-grade command tokenizer supporting raw single-quoted strings `'...'`, escape-aware double-quoted strings `"..."`, bracketed vector literals `[v1, v2, ...]`, SQL `--` and `#` comments, and optional statement semicolons.
+  - Engineered zero-dependency `TableFormatter` rendering aligned box-bordered ASCII tables (with optional ANSI color headers & column truncation), borderless compact views, RFC 4180 escaped CSV, and RFC 8259 escaped JSON arrays.
+  - Built dual-mode interactive REPL operating seamlessly over embedded in-memory / persistent disk `VortexDB` instances AND live remote TCP / local OS IPC `vortexd` daemons (`OPEN`, `CONNECT`, `CONNECT IPC`, `DISCONNECT`), supporting `PUT`/`PUT_F64`/`GET`/`DEL`, paginated `SCAN`, tumbling & sliding `ROLLUP`, `VECTOR INIT|PUT|GET|DEL|SEARCH` with Cost-Based Hybrid `EXPLAIN`, stateful ACID MVCC `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`RELEASE`/`COMMIT`/`ROLLBACK` with live `(txn#N)>` prompt indication, `STATS`/`WATCH STATS`, `PING`, `FLUSH`/`COMPACT`/`CHECKPOINT`, `HISTORY`, and `SOURCE` script files.
+  - Engineered constant-memory streaming `TelemetryStreamIngestor` featuring an RFC 4180 CSV/TSV parser (header auto-mapping, quoted fields, custom delimiters, headerless mode, vector columns) and a hand-written zero-dependency streaming RFC 8259 JSON parser supporting NDJSON / JSON Lines, streaming JSON arrays `[ {...}, ... ]`, and wrapped `{"points": [...]}` payloads with batched Gorilla wire compression, live progress callbacks, and `SKIP_ERRORS` fault tolerance.
+  - Shipped standalone `vortex-cli` executable (`src/vortex_cli_main.cpp`) with automatic TTY detection, interactive REPL loop, one-shot `-e`/`--exec`, `--script`, and direct `--ingest` command-line automation flags.
+  - Added `src/cli.cpp`, `vortex-cli`, and `CliReplTest` (27th CTest target) to `CMakeLists.txt`, updated `build.bat`, `include/vortex/vortex.hpp`, `include/vortex/vortexdb.h`, `src/client.cpp`, `src/c_api.cpp`, `tests/test_c_api.c`, `README.md`, and `ROADMAP.md` to version `0.26.0`.
+- **Test Suite (`tests/test_cli.cpp` — 27th CTest target):**
+  - `test_tokenizer_and_table_formatters`
+  - `test_embedded_repl_crud_scan_rollup_and_stats`
+  - `test_embedded_repl_acid_mvcc_transactions_and_savepoints`
+  - `test_embedded_repl_vector_and_hybrid_explain_search`
+  - `test_streaming_csv_telemetry_ingest_and_error_recovery`
+  - `test_streaming_json_and_ndjson_telemetry_ingest`
+  - `test_remote_repl_and_streaming_ingest_over_live_async_server`

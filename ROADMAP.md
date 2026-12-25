@@ -97,9 +97,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 25: Async TCP / IPC Server Daemon**
   - Native platform asynchronous event loop (`AsyncServer`) utilizing **Win32 IOCP** (overlapped `AcceptEx` / `WSARecv` / `WSASend` + overlapped Named Pipes `\\.\pipe\...` on the same completion port), **Linux `epoll`** (`epoll_create1` + `eventfd` + non-blocking TCP / `AF_UNIX`), and **macOS `kqueue`** (`EVFILT_READ`/`EVFILT_WRITE` + `EVFILT_USER` + non-blocking TCP / `AF_UNIX`).
   - Per-connection serialized execution strands scheduled onto a bounded-backpressure `WorkerThreadPool` preserving FIFO pipelined VWP & stateful MVCC transaction ordering while scaling independent connections across worker cores, with automatic disconnect/idle-reaper session rollback, standalone `vortexd` daemon binary, persistent TCP/IPC `VwpTransportClient`, and thread-safe `ConnectionPool` (`PooledConnection` RAII leases, warm-up, health checks, TTL eviction).
-- [ ] **Day 26: Interactive REPL CLI (`vortex-cli`)**
-  - Command-line interface with query execution, tabular formatting, and real-time statistics.
-  - Ingest mode for streaming CSV / JSON telemetry files.
+- [x] **Day 26: Interactive REPL CLI (`vortex-cli`)**
+  - Dual-mode interactive REPL engine (`CliReplEngine`, `include/vortex/cli.hpp`, `src/cli.cpp`) and standalone `vortex-cli` executable (`src/vortex_cli_main.cpp`) supporting embedded in-memory/disk databases and remote TCP/IPC `vortexd` daemons, with full CRUD, paginated `SCAN`, tumbling/sliding `ROLLUP`, HNSW `VECTOR` + Hybrid `EXPLAIN`, stateful ACID MVCC `BEGIN`/`SAVEPOINT`/`COMMIT`/`ROLLBACK`, `SOURCE` scripts, `WATCH STATS` live telemetry, and 4 output formats (`Table`, `Compact`, `CSV`, `JSON`).
+  - Constant-memory streaming `TelemetryStreamIngestor` supporting RFC 4180 CSV/TSV (quoted fields, custom delimiters, headerless mode, vector columns) and zero-dependency streaming RFC 8259 JSON arrays, wrapped JSON documents, and NDJSON / JSON Lines with batched Gorilla wire ingestion, live progress telemetry, and `SKIP_ERRORS` fault tolerance.
 - [ ] **Day 27: Fault-Injection & Disaster Recovery Testing**
   - Chaos fuzzer simulating sudden power loss, half-written WAL records, and corrupted SSTable blocks.
   - Verification of automated log replay and data recovery.
