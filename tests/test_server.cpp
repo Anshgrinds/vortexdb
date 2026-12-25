@@ -15,6 +15,12 @@
 #include <thread>
 #include <vector>
 
+#if defined(__APPLE__) || defined(__linux__)
+#  include <csignal>
+#  include <execinfo.h>
+#  include <unistd.h>
+#endif
+
 #define VORTEX_CHECK(cond)                                                               \
     do {                                                                                 \
         if (!(cond)) {                                                                   \
@@ -25,6 +31,18 @@
     } while (0)
 
 namespace {
+
+#if defined(__APPLE__) || defined(__linux__)
+void crash_signal_handler(int sig) {
+    void* frames[64];
+    const int n = ::backtrace(frames, 64);
+    const char msg[] = "\n[CRASH] Caught fatal signal, backtrace:\n";
+    const ssize_t w = ::write(STDERR_FILENO, msg, sizeof(msg) - 1);
+    (void)w;
+    ::backtrace_symbols_fd(frames, n, STDERR_FILENO);
+    std::_Exit(128 + sig);
+}
+#endif
 
 bool approx_eq(double a, double b, double tol = 1e-5) {
     return std::abs(a - b) <= tol;
@@ -131,7 +149,7 @@ void test_worker_thread_pool_distribution_and_backpressure() {
     VORTEX_CHECK(!pool.is_running());
     VORTEX_CHECK(pool.submit([]() {}).code() == StatusCode::Aborted);
 
-    std::cout << "  [PASS] test_worker_thread_pool_distribution_and_backpressure\n";
+    std::cout << "  [PASS] test_worker_thread_pool_distribution_and_backpressure" << std::endl;
 }
 
 // ============================================================================
@@ -337,7 +355,7 @@ void test_async_tcp_server_full_vwp_rpc_and_pipelining() {
     VORTEX_CHECK(final_stats.bytes_received > 0 && final_stats.bytes_sent > 0);
 
     std::cout << "  [PASS] test_async_tcp_server_full_vwp_rpc_and_pipelining ("
-              << async_io_backend_name(final_stats.backend) << ")\n";
+              << async_io_backend_name(final_stats.backend) << ")" << std::endl;
 }
 
 // ============================================================================
@@ -380,7 +398,8 @@ void test_async_ipc_transport_named_pipe_or_unix_socket() {
     VwpTransportClient ipc_client;
     VORTEX_CHECK(ipc_client.connect(VwpEndpoint::ipc(ipc_ep)).ok());
     VORTEX_CHECK(ipc_client.handshake("day25-ipc-client").ok());
-    VORTEX_CHECK(ipc_client.ping(4242).value().nonce == 4242);
+    auto ipc_ping = ipc_client.ping(4242);
+    VORTEX_CHECK(ipc_ping.ok() && ipc_ping->nonce == 4242);
 
     // Write via IPC, read via TCP on the same server!
     VORTEX_CHECK(ipc_client.put(55, 1000, "written_over_native_ipc").ok());
@@ -431,7 +450,7 @@ void test_async_ipc_transport_named_pipe_or_unix_socket() {
 #endif
 
     std::cout << "  [PASS] test_async_ipc_transport_named_pipe_or_unix_socket (" << bound_ipc
-              << ")\n";
+              << ")" << std::endl;
 }
 
 // ============================================================================
@@ -507,7 +526,7 @@ void test_stateful_mvcc_transactions_and_disconnect_cleanup() {
     client_b.close();
     server.stop();
 
-    std::cout << "  [PASS] test_stateful_mvcc_transactions_and_disconnect_cleanup\n";
+    std::cout << "  [PASS] test_stateful_mvcc_transactions_and_disconnect_cleanup" << std::endl;
 }
 
 // ============================================================================
@@ -619,7 +638,7 @@ void test_connection_pool_reuse_limits_health_checks_and_recovery() {
     VORTEX_CHECK(pool.acquire().code() == StatusCode::Aborted);
     server.stop();
 
-    std::cout << "  [PASS] test_connection_pool_reuse_limits_health_checks_and_recovery\n";
+    std::cout << "  [PASS] test_connection_pool_reuse_limits_health_checks_and_recovery" << std::endl;
 }
 
 // ============================================================================
@@ -753,7 +772,7 @@ void test_connection_limits_idle_timeout_and_protocol_corruption() {
         server.stop();
     }
 
-    std::cout << "  [PASS] test_connection_limits_idle_timeout_and_protocol_corruption\n";
+    std::cout << "  [PASS] test_connection_limits_idle_timeout_and_protocol_corruption" << std::endl;
 }
 
 // ============================================================================
@@ -934,17 +953,21 @@ void test_high_concurrency_async_server_stress_and_throughput() {
     std::cout << "  [PASS] test_high_concurrency_async_server_stress_and_throughput ("
               << async_io_backend_name(st.backend) << ": " << total_rpcs.load()
               << " RPCs over TCP+IPC in " << static_cast<int>(elapsed_us / 1000) << " ms, "
-              << static_cast<uint64_t>(rps) << " req/s)\n";
+              << static_cast<uint64_t>(rps) << " req/s)" << std::endl;
 }
 
 } // namespace
 
 int main() {
+#if defined(__APPLE__) || defined(__linux__)
+    std::signal(SIGSEGV, crash_signal_handler);
+    std::signal(SIGBUS, crash_signal_handler);
+#endif
     std::cout << "=======================================================\n";
     std::cout << " VortexDB Day 25: Async TCP / IPC Server Daemon Tests\n";
     std::cout << " Native Backend: "
               << vortex::async_io_backend_name(vortex::active_async_io_backend()) << "\n";
-    std::cout << "=======================================================\n";
+    std::cout << "=======================================================" << std::endl;
 
     test_worker_thread_pool_distribution_and_backpressure();
     test_async_tcp_server_full_vwp_rpc_and_pipelining();
