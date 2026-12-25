@@ -1041,7 +1041,7 @@ struct AsyncServer::Impl {
         }
     }
 
-    void flush_connection_writes_win32(const std::shared_ptr<Connection>& conn) {
+    void flush_connection_writes_win32(std::shared_ptr<Connection> conn) {
         if (conn->send_pending) {
             return;
         }
@@ -1120,7 +1120,7 @@ struct AsyncServer::Impl {
         }
     }
 
-    void close_connection_win32(const std::shared_ptr<Connection>& conn, bool idle_timeout) {
+    void close_connection_win32(std::shared_ptr<Connection> conn, bool idle_timeout) {
         bool first_close = false;
         bool in_flight = false;
         {
@@ -1234,7 +1234,8 @@ struct AsyncServer::Impl {
         for (uint64_t id : ids) {
             auto it = connections_.find(id);
             if (it != connections_.end()) {
-                flush_connection_writes_win32(it->second);
+                auto conn = it->second;
+                flush_connection_writes_win32(std::move(conn));
             }
         }
     }
@@ -2033,7 +2034,7 @@ struct AsyncServer::Impl {
         }
     }
 
-    bool flush_connection_writes_posix(const std::shared_ptr<Connection>& conn,
+    bool flush_connection_writes_posix(std::shared_ptr<Connection> conn,
                                        std::unordered_map<int, uint64_t>& fd_to_conn) {
         for (;;) {
             std::vector<uint8_t> slice;
@@ -2108,7 +2109,8 @@ struct AsyncServer::Impl {
         for (uint64_t id : ids) {
             auto it = connections_.find(id);
             if (it != connections_.end()) {
-                (void)flush_connection_writes_posix(it->second, fd_to_conn);
+                auto conn = it->second;
+                (void)flush_connection_writes_posix(std::move(conn), fd_to_conn);
             }
         }
     }
@@ -2131,7 +2133,7 @@ struct AsyncServer::Impl {
         }
     }
 
-    void close_connection_posix(const std::shared_ptr<Connection>& conn,
+    void close_connection_posix(std::shared_ptr<Connection> conn,
                                 std::unordered_map<int, uint64_t>& fd_to_conn,
                                 bool idle_timeout) {
         bool first_close = false;
