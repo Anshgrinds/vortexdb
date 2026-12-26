@@ -100,9 +100,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [x] **Day 26: Interactive REPL CLI (`vortex-cli`)**
   - Dual-mode interactive REPL engine (`CliReplEngine`, `include/vortex/cli.hpp`, `src/cli.cpp`) and standalone `vortex-cli` executable (`src/vortex_cli_main.cpp`) supporting embedded in-memory/disk databases and remote TCP/IPC `vortexd` daemons, with full CRUD, paginated `SCAN`, tumbling/sliding `ROLLUP`, HNSW `VECTOR` + Hybrid `EXPLAIN`, stateful ACID MVCC `BEGIN`/`SAVEPOINT`/`COMMIT`/`ROLLBACK`, `SOURCE` scripts, `WATCH STATS` live telemetry, and 4 output formats (`Table`, `Compact`, `CSV`, `JSON`).
   - Constant-memory streaming `TelemetryStreamIngestor` supporting RFC 4180 CSV/TSV (quoted fields, custom delimiters, headerless mode, vector columns) and zero-dependency streaming RFC 8259 JSON arrays, wrapped JSON documents, and NDJSON / JSON Lines with batched Gorilla wire ingestion, live progress telemetry, and `SKIP_ERRORS` fault tolerance.
-- [ ] **Day 27: Fault-Injection & Disaster Recovery Testing**
-  - Chaos fuzzer simulating sudden power loss, half-written WAL records, and corrupted SSTable blocks.
-  - Verification of automated log replay and data recovery.
+- [x] **Day 27: Fault-Injection & Disaster Recovery Testing**
+  - Deterministic storage fault injector (`FaultInjector`, `ChaosRng`, `include/vortex/fault_injection.hpp`, `src/fault_injection.cpp`) covering 10 WAL crash/corruption modes (torn headers/payloads, zero-filled/garbage tails, header/checksum/type/payload bitflips, mid-log corruption, torn multi-key `TxnWalBatch` tails), 12 structural SSTable corruption modes (footer magic/version/CRC, meta-index, top/L2 sub-index, Bloom filter, middle data-block payload/trailer, sector zero-out), orphan `.tmp` artifacts, and live sudden power-loss snapshot capture (`PowerLossSimulator`).
+  - Block-by-block deep integrity scrubber (`IntegrityVerifier`), automated disaster recovery engine (`DisasterRecoveryManager`) with WAL repair, orphan temp cleanup, block-level SSTable salvage + lossless WAL backfill, corrupted vector quarantine, and multi-generation seeded stateful `ChaosFuzzer` verified against an exact reference oracle (0 mismatches, 0 uncommitted leaks).
 - [ ] **Day 28: 1,000,000 Writes/Sec Benchmark Suite**
   - Multi-threaded stress harness measuring write throughput, p50/p95/p99 query latencies.
   - Flamegraph profiling and memory leak verification (Valgrind / ASan).

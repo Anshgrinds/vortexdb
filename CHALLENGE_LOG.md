@@ -559,3 +559,27 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_streaming_csv_telemetry_ingest_and_error_recovery`
   - `test_streaming_json_and_ndjson_telemetry_ingest`
   - `test_remote_repl_and_streaming_ingest_over_live_async_server`
+
+
+---
+
+### 🟢 Day 27: 2026-12-26 — Fault-Injection & Disaster Recovery Testing
+- **Status:** Completed ✅
+- **Milestone:** Deterministic Storage Fault Injector (`FaultInjector`), Sudden Power-Loss Simulator (`PowerLossSimulator`), Deep Block-by-Block Integrity Scrubber (`IntegrityVerifier`), Automated Disaster Recovery & Block-Level SSTable Salvage Engine (`DisasterRecoveryManager`), and Multi-Generation Seeded Stateful `ChaosFuzzer`.
+- **Architectural Deliverables:**
+  - Implemented `ChaosRng`, `FaultInjector`, `PowerLossSimulator`, `IntegrityVerifier`, `DisasterRecoveryManager`, and `ChaosFuzzer` (`include/vortex/fault_injection.hpp`, `src/fault_injection.cpp`) with human-readable diagnostic report formatters (`format_integrity_report`, `format_recovery_report`, `format_chaos_report`).
+  - Engineered 10 deterministic WAL crash/corruption injectors (`TruncateMidHeader`, `TruncateMidPayload`, `ZeroFillTail`, `BitFlipHeaderLength`, `BitFlipHeaderChecksum`, `BitFlipRecordType`, `BitFlipPayload`, `PhantomGarbageTail`, `CorruptMidLogRecord`, `TornMultiRecordTail`), 12 structural SSTable corruption injectors guided by physical block-layout parsing (`inspect_sstable_layout`: footer magic/version/CRC, meta-index, top-level index, Level-2 sub-index partitions, Bloom filter, targeted data-block payload/trailer, mid-block truncation, and 512B sector zeroing), plus orphan `.tmp` artifact injection.
+  - Built live `PowerLossSimulator::capture_crash_snapshot()` cloning raw on-disk database images while `VortexDB` and open uncommitted MVCC transactions remain active (authentically dropping unflushed MemTable RAM without invoking `close()`).
+  - Engineered read-only `IntegrityVerifier` scrubbing every WAL frame and inner `TxnWalBatch`, every SSTable footer/meta/index/sub-index/Bloom/data-block CRC32-C + restart array + monotonic key sort order, Levelled non-overlapping invariants, orphan `.tmp` files, and persisted HNSW/vector metadata manifests.
+  - Built automated `DisasterRecoveryManager` supporting stale `.tmp` cleanup, WAL torn-tail & malformed inner-batch truncation, three SSTable recovery policies (`FailFast`, `QuarantineOnly`, `SalvageAndQuarantine` extracting all intact CRC-verified data blocks into verified replacement SSTables), sequence-exact **lossless WAL backfill** restoring keys lost to damaged SSTable blocks/files, corrupted vector quarantine isolating LSM data from vector bitrot, and verified post-recovery `VortexDB::open()` replay.
+  - Built multi-generation stateful `ChaosFuzzer` executing randomized CRUD, multi-key `WriteBatch`, ACID MVCC transactions with savepoints/rollbacks, Gorilla telemetry ingest, flushes, compactions, vector checkpoints, sudden power losses, and fault injections verified exhaustively (point + full scan + deleted + uncommitted sentinel checks) against an exact reference oracle.
+  - Hardened core engine corruption propagation in `src/sstable.cpp` (`SSTableReader::Iterator::seek_to_first`, `seek`, and `skip_empty_data_blocks_forward` now strictly propagate child `BlockReader::Iterator` corruption statuses) and `src/wal.cpp` (`WalReader::next_record` now checks and propagates `truncate_at()` I/O statuses).
+  - Added `src/fault_injection.cpp` and `FaultInjectionTest` (28th CTest target) to `CMakeLists.txt`, updated `build.bat`, `include/vortex/vortex.hpp`, `include/vortex/vortexdb.h`, `src/client.cpp`, `src/c_api.cpp`, `src/cli.cpp`, `tests/test_c_api.c`, `README.md`, and `ROADMAP.md` to version `0.27.0`.
+- **Test Suite (`tests/test_fault_injection.cpp` — 28th CTest target):**
+  - `test_wal_fault_matrix_and_automated_repair`
+  - `test_sstable_layout_deep_scrub_and_all_12_fault_modes`
+  - `test_block_level_sstable_salvage_and_lossless_wal_backfill`
+  - `test_sudden_power_loss_unflushed_memtable_and_acid_atomicity`
+  - `test_corrupted_vector_index_and_metadata_disaster_recovery`
+  - `test_seeded_chaos_fuzzer_multi_generation_wal_and_power_loss`
+  - `test_seeded_chaos_fuzzer_combined_sstable_wal_and_vector_disasters`

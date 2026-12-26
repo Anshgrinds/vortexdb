@@ -1036,16 +1036,35 @@ void SSTableReader::Iterator::init_data_block() noexcept {
 
 void SSTableReader::Iterator::skip_empty_data_blocks_forward() noexcept {
     while (!data_iter_.valid()) {
+        if (!data_iter_.status().ok()) {
+            status_ = data_iter_.status();
+            return;
+        }
         if (reader_ && reader_->two_level_index_) {
             if (sub_index_iter_.valid()) {
                 sub_index_iter_.next();
+                if (!sub_index_iter_.status().ok()) {
+                    status_ = sub_index_iter_.status();
+                    return;
+                }
             }
             while (!sub_index_iter_.valid()) {
+                if (!sub_index_iter_.status().ok()) {
+                    status_ = sub_index_iter_.status();
+                    return;
+                }
                 if (!top_index_iter_.valid()) {
+                    if (!top_index_iter_.status().ok()) {
+                        status_ = top_index_iter_.status();
+                    }
                     data_iter_ = BlockReader::Iterator();
                     return;
                 }
                 top_index_iter_.next();
+                if (!top_index_iter_.status().ok()) {
+                    status_ = top_index_iter_.status();
+                    return;
+                }
                 if (!top_index_iter_.valid()) {
                     data_iter_ = BlockReader::Iterator();
                     return;
@@ -1067,9 +1086,16 @@ void SSTableReader::Iterator::skip_empty_data_blocks_forward() noexcept {
             }
         } else {
             if (!top_index_iter_.valid()) {
+                if (!top_index_iter_.status().ok()) {
+                    status_ = top_index_iter_.status();
+                }
                 return;
             }
             top_index_iter_.next();
+            if (!top_index_iter_.status().ok()) {
+                status_ = top_index_iter_.status();
+                return;
+            }
             if (!top_index_iter_.valid()) {
                 data_iter_ = BlockReader::Iterator();
                 return;
@@ -1089,11 +1115,21 @@ void SSTableReader::Iterator::seek_to_first() noexcept {
     if (!reader_) return;
     status_ = Status::OK();
     top_index_iter_.seek_to_first();
+    if (!top_index_iter_.status().ok()) {
+        status_ = top_index_iter_.status();
+        data_iter_ = BlockReader::Iterator();
+        return;
+    }
     if (reader_->two_level_index_) {
         init_sub_index_block();
         if (!status_.ok()) return;
         if (top_index_iter_.valid()) {
             sub_index_iter_.seek_to_first();
+            if (!sub_index_iter_.status().ok()) {
+                status_ = sub_index_iter_.status();
+                data_iter_ = BlockReader::Iterator();
+                return;
+            }
         }
     }
     init_data_block();
@@ -1101,6 +1137,10 @@ void SSTableReader::Iterator::seek_to_first() noexcept {
     if (data_iter_.valid() ||
         (reader_->two_level_index_ ? sub_index_iter_.valid() : top_index_iter_.valid())) {
         data_iter_.seek_to_first();
+        if (!data_iter_.status().ok()) {
+            status_ = data_iter_.status();
+            return;
+        }
         skip_empty_data_blocks_forward();
     }
 }
@@ -1109,6 +1149,11 @@ void SSTableReader::Iterator::seek(std::string_view encoded_key) noexcept {
     if (!reader_) return;
     status_ = Status::OK();
     top_index_iter_.seek(encoded_key);
+    if (!top_index_iter_.status().ok()) {
+        status_ = top_index_iter_.status();
+        data_iter_ = BlockReader::Iterator();
+        return;
+    }
     if (reader_->two_level_index_) {
         init_sub_index_block();
         if (!status_.ok()) return;

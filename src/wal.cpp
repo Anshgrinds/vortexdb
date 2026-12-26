@@ -643,7 +643,8 @@ Status WalReader::next_record(WalRecord& record) {
         if (bytes_read < sizeof(WalRecordHeader)) {
             // Premature EOF during header read
             if (options_.recovery_mode == WalRecoveryMode::TruncateCorrupted) {
-                impl_->truncate_at(rec_start);
+                Status tr_st = impl_->truncate_at(rec_start);
+                if (!tr_st.ok()) return tr_st;
                 return Status(StatusCode::EndOfIteration, "Truncated incomplete header");
             }
             return Status::Corruption("Premature EOF while reading record header at offset " + std::to_string(rec_start));
@@ -652,7 +653,8 @@ Status WalReader::next_record(WalRecord& record) {
         // 3. Validate length boundary sanity
         if (header.length > options_.max_record_size) {
             if (options_.recovery_mode == WalRecoveryMode::TruncateCorrupted) {
-                impl_->truncate_at(rec_start);
+                Status tr_st = impl_->truncate_at(rec_start);
+                if (!tr_st.ok()) return tr_st;
                 return Status(StatusCode::EndOfIteration, "Truncated corrupt record with oversized length header");
             } else if (options_.recovery_mode == WalRecoveryMode::SkipCorrupted) {
                 impl_->seek(rec_start + 1);
@@ -665,7 +667,8 @@ Status WalReader::next_record(WalRecord& record) {
         if (rec_start + sizeof(WalRecordHeader) + header.length > impl_->file_size) {
             // Premature EOF during payload write (crash during payload write)
             if (options_.recovery_mode == WalRecoveryMode::TruncateCorrupted) {
-                impl_->truncate_at(rec_start);
+                Status tr_st = impl_->truncate_at(rec_start);
+                if (!tr_st.ok()) return tr_st;
                 return Status(StatusCode::EndOfIteration, "Truncated torn payload at end of log");
             } else if (options_.recovery_mode == WalRecoveryMode::SkipCorrupted) {
                 impl_->current_offset = impl_->file_size;
@@ -682,7 +685,8 @@ Status WalReader::next_record(WalRecord& record) {
 
             if (bytes_read < header.length) {
                 if (options_.recovery_mode == WalRecoveryMode::TruncateCorrupted) {
-                    impl_->truncate_at(rec_start);
+                    Status tr_st = impl_->truncate_at(rec_start);
+                    if (!tr_st.ok()) return tr_st;
                     return Status(StatusCode::EndOfIteration, "Truncated incomplete payload");
                 }
                 return Status::Corruption("Failed to read full payload at offset " + std::to_string(rec_start));
@@ -699,7 +703,8 @@ Status WalReader::next_record(WalRecord& record) {
 
             if (expected_crc != header.checksum) {
                 if (options_.recovery_mode == WalRecoveryMode::TruncateCorrupted) {
-                    impl_->truncate_at(rec_start);
+                    Status tr_st = impl_->truncate_at(rec_start);
+                    if (!tr_st.ok()) return tr_st;
                     return Status(StatusCode::EndOfIteration, "Truncated record with CRC32-C checksum mismatch");
                 } else if (options_.recovery_mode == WalRecoveryMode::SkipCorrupted) {
                     impl_->seek(rec_start + 1);

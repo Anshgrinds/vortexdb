@@ -22,7 +22,7 @@ namespace vortex {
 
 namespace {
 
-inline constexpr const char* kCliVersion = "0.26.0";
+inline constexpr const char* kCliVersion = "0.27.0";
 
 std::string to_upper(std::string_view sv) {
     std::string out(sv);

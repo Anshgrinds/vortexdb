@@ -14,7 +14,7 @@
 
 namespace {
 
-inline constexpr const char* kCApiVersionString = "0.26.0";
+inline constexpr const char* kCApiVersionString = "0.27.0";
 
 thread_local std::string tls_last_error;
 

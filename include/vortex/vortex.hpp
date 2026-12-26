@@ -35,12 +35,13 @@
 #include "vortexdb.h"
 #include "server.hpp"
 #include "cli.hpp"
+#include "fault_injection.hpp"
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.26.0";
+inline constexpr const char* VORTEX_VERSION = "0.27.0";
 inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 26;
+inline constexpr int VORTEX_VERSION_MINOR = 27;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

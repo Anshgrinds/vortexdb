@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.26.0 LANGUAGES C CXX)
+project(vortexdb VERSION 0.27.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -42,6 +42,7 @@ add_library(vortexdb
     src/c_api.cpp
     src/server.cpp
     src/cli.cpp
+    src/fault_injection.cpp
 )
 
 target_link_libraries(vortexdb PUBLIC Threads::Threads)
@@ -351,3 +352,13 @@ else()
     target_compile_options(test_cli PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME CliReplTest COMMAND test_cli)
+
+# 28. Fault-Injection, Deep Integrity Scrubber & Disaster Recovery Test (Day 27)
+add_executable(test_fault_injection tests/test_fault_injection.cpp)
+target_link_libraries(test_fault_injection PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_fault_injection PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_fault_injection PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME FaultInjectionTest COMMAND test_fault_injection)

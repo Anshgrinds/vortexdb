@@ -22,7 +22,7 @@ inline constexpr const char* kSstablesSubdir = "sstables";
 inline constexpr const char* kWalFilename = "vortex.wal";
 inline constexpr const char* kVectorIndexFilename = "vectors.vtxhnsw";
 inline constexpr const char* kVectorMetaFilename = "vectors.vtxmeta";
-inline constexpr const char* kClientServerVersion = "0.26.0";
+inline constexpr const char* kClientServerVersion = "0.27.0";
 
 void append_le32(std::vector<uint8_t>& buf, uint32_t v) {
     buf.push_back(static_cast<uint8_t>(v & 0xFFu));
