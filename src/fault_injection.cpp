@@ -2887,8 +2887,7 @@ Status ChaosFuzzer::run(const ChaosFuzzerConfig& config, ChaosFuzzReport& out_re
                 } else {
                     auto oit = oracle_live.begin();
                     for (const auto& row : rows) {
-                        const UserKey rk{row.series_id, row.timestamp};
-                        if (rk != oit->first || row.value != oit->second) {
+                        if (row.key != oit->first || row.value != oit->second) {
                             ++rrep.value_mismatches;
                             ++out_report.total_mismatches;
                             if (rrep.failure_detail.empty()) {

@@ -398,7 +398,7 @@ void test_block_level_sstable_salvage_and_lossless_wal_backfill() {
         VORTEX_CHECK(scan_res.ok());
         VORTEX_CHECK(scan_res.value().size() == 80 + dr_rep.sstable_actions[0].entries_salvaged);
         for (const auto& row : scan_res.value()) {
-            const UserKey uk{row.series_id, row.timestamp};
+            const UserKey& uk = row.key;
             VORTEX_CHECK(expected.count(uk) == 1);
             VORTEX_CHECK(expected[uk] == row.value);
         }
