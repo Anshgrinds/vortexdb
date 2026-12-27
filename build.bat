@@ -24,7 +24,7 @@ if not exist "!VCVARS!" (
 :: Create output directory
 if not exist "bin" mkdir "bin"
 
-set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp src\client.cpp src\c_api.cpp src\server.cpp src\cli.cpp src\fault_injection.cpp"
+set "CORE_SRCS=src\arena.cpp src\mmap.cpp src\crc32c.cpp src\wal.cpp src\memtable.cpp src\flush_coordinator.cpp src\bloom_filter.cpp src\sstable.cpp src\block_cache.cpp src\merge_iterator.cpp src\compaction.cpp src\query_engine.cpp src\rollup.cpp src\bitstream.cpp src\gorilla_timestamp.cpp src\gorilla_value.cpp src\vector_storage.cpp src\simd_distance.cpp src\quantization.cpp src\ivf_pq.cpp src\hnsw.cpp src\hnsw_search.cpp src\hybrid_planner.cpp src\transaction.cpp src\wire_protocol.cpp src\client.cpp src\c_api.cpp src\server.cpp src\cli.cpp src\fault_injection.cpp src\benchmark.cpp"
 set "WIN_LIBS=ws2_32.lib"
 
 echo [INFO] Compiling test_arena (C++20)...
@@ -350,6 +350,26 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling vortex-bench (1M Writes/Sec Benchmark Harness)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% src\vortex_bench_main.cpp %WIN_LIBS% ^
+    /Fe:bin\vortex-bench.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] vortex-bench compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [INFO] Compiling test_benchmark (C++20)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /Iinclude ^
+    %CORE_SRCS% tests\test_benchmark.cpp %WIN_LIBS% ^
+    /Fe:bin\test_benchmark.exe /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_benchmark compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
@@ -549,12 +569,19 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 29/29] Python C-FFI Bindings (vortexdb-py) Test:
+echo [TEST 29/30] Python C-FFI Bindings (vortexdb-py) Test:
 set "VORTEXDB_LIB_PATH=%CD%\bin\vortexdb_c.dll"
 set "PYTHONPATH=%CD%\python"
 python -m unittest discover -s python\tests -v
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Python C-FFI bindings test execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 30/30] Multi-Threaded Benchmark ^& Flamegraph Suite Test:
+bin\test_benchmark.exe
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] test_benchmark execution failed!
     exit /b %ERRORLEVEL%
 )
 

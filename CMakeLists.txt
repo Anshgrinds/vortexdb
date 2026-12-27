@@ -12,6 +12,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Threads REQUIRED)
 find_package(Python3 COMPONENTS Interpreter)
 
+option(VORTEX_ENABLE_SANITIZERS "Enable AddressSanitizer + UndefinedBehaviorSanitizer (GCC/Clang)" OFF)
+if(VORTEX_ENABLE_SANITIZERS AND NOT MSVC)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 # Core Engine Library (compiled with PIC so both static and shared C-ABI libraries reuse it cleanly)
 add_library(vortexdb_core STATIC
     src/arena.cpp
@@ -43,6 +49,7 @@ add_library(vortexdb_core STATIC
     src/server.cpp
     src/cli.cpp
     src/fault_injection.cpp
+    src/benchmark.cpp
 )
 
 set_target_properties(vortexdb_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -399,3 +406,22 @@ if(Python3_Interpreter_FOUND)
         ENVIRONMENT "VORTEXDB_LIB_PATH=$<TARGET_FILE:vortexdb_shared>;PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python"
     )
 endif()
+
+# Standalone 1M Writes/Sec Benchmark & Flamegraph Harness Binary (Day 28)
+add_executable(vortex-bench src/vortex_bench_main.cpp)
+target_link_libraries(vortex-bench PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(vortex-bench PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(vortex-bench PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# 30. Multi-Threaded Benchmark, Latency Histogram & Flamegraph Test (Day 28)
+add_executable(test_benchmark tests/test_benchmark.cpp)
+target_link_libraries(test_benchmark PRIVATE vortexdb)
+if(MSVC)
+    target_compile_options(test_benchmark PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(test_benchmark PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME BenchmarkSuiteTest COMMAND test_benchmark)

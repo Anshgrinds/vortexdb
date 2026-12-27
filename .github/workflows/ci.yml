@@ -38,3 +38,26 @@ jobs:
 
       - name: Run Test Suite
         run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
+
+      - name: Run 1M Writes/Sec Benchmark Smoke (Linux Release)
+        if: matrix.os == 'ubuntu-latest' && matrix.build_type == 'Release'
+        run: ./build/vortex-bench --full --flamegraph build/vortex.folded --flamegraph-svg build/vortex_flamegraph.svg
+
+  asan-ubsan-leak-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure CMake with ASan + UBSan + LSan
+        run: cmake -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DVORTEX_ENABLE_SANITIZERS=ON
+
+      - name: Build Sanitizer Targets
+        run: |
+          cmake --build build-asan --target test_arena test_wal test_memtable test_sstable test_compaction test_hnsw test_hybrid_planner test_transaction test_client_builder test_c_api test_fault_injection test_benchmark --parallel
+
+      - name: Run Memory Leak & UB Verification Suite
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          ctest --test-dir build-asan -R "ArenaAllocatorTest|WALTest|MemTableTest|SSTableTest|CompactionEngineTest|HnswGraphTest|HybridQueryPlannerTest|TransactionManagerTest|ClientBuilderTest|CApiTest|FaultInjectionTest|BenchmarkSuiteTest" --output-on-failure

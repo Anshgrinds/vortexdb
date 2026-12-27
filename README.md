@@ -38,7 +38,7 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 
 ![VortexDB C++20 Architecture and Vector Quantization Footprint](docs/architecture.svg)
 
-> All **29 CTest suites** (28 C++20/C11 native suites + Python C-FFI bindings suite) pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds.
+> All **30 CTest suites** (29 C++20/C11 native & benchmark suites + Python C-FFI bindings suite) pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)**, plus a dedicated **ASan + UBSan + LeakSanitizer** CI verification job.
 
 ---
 

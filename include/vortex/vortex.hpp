@@ -36,6 +36,7 @@
 #include "server.hpp"
 #include "cli.hpp"
 #include "fault_injection.hpp"
+#include "benchmark.hpp"
 
 namespace vortex {
 

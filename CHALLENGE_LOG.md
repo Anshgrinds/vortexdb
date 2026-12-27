@@ -587,6 +587,26 @@ Daily verified log of engineering commits, technical milestones, and test output
 
 ---
 
+### 🟢 Day 28: 2026-12-27 — 1,000,000 Writes/Sec Benchmark Suite & Sanitizer Verification
+- **Status:** Completed ✅
+- **Milestone:** Multi-Threaded Stress & Latency Benchmark Harness (`BenchmarkSuite`, `LatencyHistogram`, `vortex-bench`), Built-In Zero-Dependency Folded & SVG `FlamegraphProfiler`, and Automated ASan + UBSan + LeakSanitizer CI Verification.
+- **Architectural Deliverables:**
+  - Implemented `LatencyHistogram` (lock-free thread-private nanosecond recording with `merge()` and exact min/mean/stddev/p50/p95/p99/p99.9/max quantile calculation), `FlamegraphProfiler` + `ScopedProfileFrame` (thread-local stack capture exporting standard Brendan Gregg `.folded` stacks and standalone self-contained `.svg` flamegraphs), and `BenchmarkSuite` (`include/vortex/benchmark.hpp`, `src/benchmark.cpp`).
+  - Built 6 multi-threaded benchmark & stress engines: sharded lock-free `SkipListMemTable` + `ArenaAllocator` write stress (`--full` 1,000,000 writes preset), end-to-end `VortexDB` MVCC batched write throughput, concurrent `get_f64` point-query and 64-point range-scan latency harnesses, Gorilla TS+Float64 encode/decode codec benchmark, concurrent HNSW + temporal-window hybrid vector search benchmark, and mixed RW + MVCC transactions + savepoints + pinned snapshots stress test.
+  - Shipped standalone `vortex-bench` CLI binary (`src/vortex_bench_main.cpp`) with `--full`, `--quick`, `--suite`, `--threads`, `--writes`, `--batch-size`, `--disk`, `--sync-wal`, `--json`, `--flamegraph`, and `--flamegraph-svg` flags, plus structured ASCII table and JSON formatters.
+  - Added `VORTEX_ENABLE_SANITIZERS` CMake option (`-fsanitize=address,undefined -fno-omit-frame-pointer`), `scripts/profile_flamegraph.sh` (`builtin`/`asan`/`valgrind`/`perf` modes), `BenchmarkSuiteTest` (30th CTest target), and dedicated `asan-ubsan-leak-check` + Linux Release `vortex-bench --full` CI verification in `.github/workflows/ci.yml`.
+- **Test Suite (`tests/test_benchmark.cpp` — 30th CTest target):**
+  - `test_latency_histogram_exact_percentiles_and_thread_merge`
+  - `test_flamegraph_profiler_folded_and_svg_export`
+  - `test_multithreaded_sharded_memtable_write_throughput`
+  - `test_multithreaded_vortexdb_batched_writes_and_query_latencies`
+  - `test_gorilla_and_hybrid_vector_benchmark_runners`
+  - `test_mixed_rw_mvcc_stress_leak_and_race_safety`
+  - `test_report_formatters_table_and_json`
+
+
+---
+
 ### 🟢 Day 29: 2026-12-27 — Python C-FFI Bindings (`vortexdb-py`) & Documentation
 - **Status:** Completed ✅
 - **Milestone:** Cross-Platform Shared C11 ABI Library (`vortexdb_shared`), Zero-Dependency PEP 621 Python `ctypes` Package (`vortexdb-py`), Comprehensive API Reference Manuals & Runnable Examples, and Cross-Platform CTest CI Integration.
