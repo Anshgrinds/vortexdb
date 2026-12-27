@@ -521,7 +521,7 @@ Result<BenchmarkResult> BenchmarkSuite::run_sharded_memtable_write_stress(
         std::chrono::steady_clock::now() - start).count();
 
     if (failed.load()) {
-        return Status::Internal("Sharded SkipListMemTable write stress encountered put failure");
+        return Status::Aborted("Sharded SkipListMemTable write stress encountered put failure");
     }
 
     LatencyHistogram merged;
@@ -630,7 +630,7 @@ Result<BenchmarkResult> BenchmarkSuite::run_vortexdb_batched_write_benchmark(
     }
 
     if (failed.load()) {
-        return Status::Internal("VortexDB batched write benchmark failed during commit");
+        return Status::Aborted("VortexDB batched write benchmark failed during commit");
     }
 
     LatencyHistogram merged;
@@ -730,7 +730,7 @@ Result<std::vector<BenchmarkResult>> BenchmarkSuite::run_query_and_scan_latency_
         const double elapsed = std::max(
             std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), 1e-9);
         if (failed.load()) {
-            return Status::Internal("Point query latency benchmark encountered lookup failure");
+            return Status::Aborted("Point query latency benchmark encountered lookup failure");
         }
 
         LatencyHistogram merged;
@@ -796,7 +796,7 @@ Result<std::vector<BenchmarkResult>> BenchmarkSuite::run_query_and_scan_latency_
         const double elapsed = std::max(
             std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(), 1e-9);
         if (failed.load()) {
-            return Status::Internal("Range scan latency benchmark encountered scan failure");
+            return Status::Aborted("Range scan latency benchmark encountered scan failure");
         }
 
         LatencyHistogram merged;
@@ -1011,7 +1011,7 @@ Result<BenchmarkResult> BenchmarkSuite::run_hybrid_vector_search_benchmark(
     (void)db->close();
 
     if (failed.load()) {
-        return Status::Internal("Hybrid vector search benchmark encountered search failure");
+        return Status::Aborted("Hybrid vector search benchmark encountered search failure");
     }
 
     LatencyHistogram merged;
@@ -1156,7 +1156,7 @@ Result<BenchmarkResult> BenchmarkSuite::run_mixed_rw_mvcc_stress(
     (void)db->close();
 
     if (unexpected_error.load()) {
-        return Status::Internal("Mixed RW + MVCC stress encountered unexpected engine error");
+        return Status::Aborted("Mixed RW + MVCC stress encountered unexpected engine error");
     }
 
     LatencyHistogram merged;
