@@ -583,3 +583,22 @@ Daily verified log of engineering commits, technical milestones, and test output
   - `test_corrupted_vector_index_and_metadata_disaster_recovery`
   - `test_seeded_chaos_fuzzer_multi_generation_wal_and_power_loss`
   - `test_seeded_chaos_fuzzer_combined_sstable_wal_and_vector_disasters`
+
+
+---
+
+### 🟢 Day 29: 2026-12-27 — Python C-FFI Bindings (`vortexdb-py`) & Documentation
+- **Status:** Completed ✅
+- **Milestone:** Cross-Platform Shared C11 ABI Library (`vortexdb_shared`), Zero-Dependency PEP 621 Python `ctypes` Package (`vortexdb-py`), Comprehensive API Reference Manuals & Runnable Examples, and Cross-Platform CTest CI Integration.
+- **Architectural Deliverables:**
+  - Refactored `CMakeLists.txt` to split engine objects into a position-independent `vortexdb_core` static target reused by both static `vortexdb` and shared `vortexdb_shared` (`OUTPUT_NAME "vortexdb_c"` → `vortexdb_c.dll` / `libvortexdb_c.so` / `libvortexdb_c.dylib`) with `VORTEX_BUILD_SHARED` exports and hidden C++ symbol visibility.
+  - Built zero-dependency PEP 621 Python package `vortexdb-py` (`python/pyproject.toml`, `python/README.md`, `python/vortexdb/`):
+    - `python/vortexdb/_ffi.py`: Exact 1:1 `ctypes.Structure` definitions for all 13 C11 ABI structs (`VortexOptions`, `VortexScanOptions`, `VortexRollupOptions`, `VortexTxnOptions`, `VortexHybridQuery`, `VortexDbStats`, `VortexBytes`, `VortexDatapoint`, `VortexScanEntryView`, `VortexRollupBucket`, `VortexRollupResult`, `VortexHybridHit`, `VortexHybridResult`), strict `argtypes`/`restype` binding for all 61 exported C functions, ABI version check (`VORTEX_C_ABI_VERSION == 1`), and automatic cross-platform library discovery (`VORTEXDB_LIB_PATH`, repo `build/`, package paths, OS loader).
+    - `python/vortexdb/exceptions.py`: Typed exception hierarchy (`VortexError`, `VortexNotFoundError`, `VortexAlreadyExistsError`, `VortexInvalidArgumentError`, `VortexCorruptionError`, `VortexIOError`, `VortexOutOfMemoryError`, `VortexNotSupportedError`, `VortexConflictError`, `VortexAbortedError`, `VortexTimeoutError`, `VortexLibraryNotFoundError`) pulling thread-local diagnostics from `vortex_last_error_message()`.
+    - `python/vortexdb/types.py`: Pythonic `IntEnum`s and frozen dataclasses (`DatabaseOptions`, `ScanOptions`, `ScanEntry`, `RollupOptions`, `RollupBucket`, `TransactionOptions`, `HybridQuery`, `HybridHit`, `HybridResult`, `DatabaseStats`).
+    - `python/vortexdb/client.py`: High-level `VortexDB`, `WriteBatch`, `ScanIterator`, `Transaction`, `Savepoint`, and `Snapshot` classes with deterministic RAII context managers, binary-safe buffers (preserving embedded NUL bytes), streaming range scans, tumbling/sliding rollups, HNSW + Hybrid `EXPLAIN`/search, and ACID MVCC transactions with nested savepoints.
+  - Authored three comprehensive documentation manuals (`docs/API_REFERENCE_PYTHON.md`, `docs/API_REFERENCE_C_CPP.md`, `docs/EXAMPLES_GUIDE.md`) and three runnable Python example programs (`python/examples/01_telemetry_and_rollups.py`, `02_hybrid_vector_search.py`, `03_acid_mvcc_transactions.py`).
+  - Added `PythonCffiBindingsTest` (29th CTest target) to `CMakeLists.txt`, wired `actions/setup-python@v5` in `.github/workflows/ci.yml`, updated `build.bat`, version constants (`0.29.0`), `README.md`, and `ROADMAP.md`.
+- **Test Suite (`python/tests/test_abi_layout.py` & `python/tests/test_vortexdb_ffi.py` — 29th CTest target):**
+  - Offline ABI layout, 64-bit struct-size & offset-0 `struct_size` checks, exception mapping, and NUL-safe buffer round-trip verification.
+  - Live end-to-end FFI tests: version/ABI checks, binary-safe CRUD & `float64`, bulk ingest & paginated streaming scans, atomic `WriteBatch`, tumbling/multi-series rollups, HNSW vector CRUD + hybrid search + `EXPLAIN`, ACID MVCC transactions/savepoints/First-Committer-Wins conflicts/pessimistic `get_for_update`/pinned snapshots, and persistent disk reopen durability.

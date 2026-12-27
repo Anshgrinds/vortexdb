@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vortexdb-py"
+version = "0.29.0"
+description = "Zero-dependency Python ctypes/C-FFI bindings for VortexDB — Embedded Time-Series & High-Dimensional Vector Search Engine"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [
+    { name = "Ansh Jha", email = "anshgrind@gmail.com" }
+]
+keywords = [
+    "vortexdb",
+    "time-series",
+    "vector-search",
+    "hnsw",
+    "lsm-tree",
+    "embedded-database",
+    "ctypes",
+    "ffi",
+    "mvcc"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Database :: Database Engines/Servers",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Anshgrinds/vortexdb"
+Repository = "https://github.com/Anshgrinds/vortexdb"
+Documentation = "https://github.com/Anshgrinds/vortexdb/blob/main/docs/API_REFERENCE_PYTHON.md"
+Issues = "https://github.com/Anshgrinds/vortexdb/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vortexdb*"]
+
+[tool.setuptools.package-data]
+vortexdb = ["py.typed"]

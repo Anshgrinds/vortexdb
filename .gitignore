@@ -30,3 +30,12 @@ Makefile
 *.sst
 *.log
 data/
+
+*.so
+*.dylib
+
+# Python packaging & bytecode
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/

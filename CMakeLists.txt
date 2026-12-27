@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.27.0 LANGUAGES C CXX)
+project(vortexdb VERSION 0.29.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -10,9 +10,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Threads REQUIRED)
+find_package(Python3 COMPONENTS Interpreter)
 
-# Core Library
-add_library(vortexdb
+# Core Engine Library (compiled with PIC so both static and shared C-ABI libraries reuse it cleanly)
+add_library(vortexdb_core STATIC
     src/arena.cpp
     src/mmap.cpp
     src/crc32c.cpp
@@ -39,26 +40,51 @@ add_library(vortexdb
     src/transaction.cpp
     src/wire_protocol.cpp
     src/client.cpp
-    src/c_api.cpp
     src/server.cpp
     src/cli.cpp
     src/fault_injection.cpp
 )
 
-target_link_libraries(vortexdb PUBLIC Threads::Threads)
+set_target_properties(vortexdb_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(vortexdb_core PUBLIC Threads::Threads)
 if(WIN32)
-    target_link_libraries(vortexdb PUBLIC ws2_32)
+    target_link_libraries(vortexdb_core PUBLIC ws2_32)
 endif()
-
-target_include_directories(vortexdb PUBLIC
+target_include_directories(vortexdb_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
+if(MSVC)
+    target_compile_options(vortexdb_core PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(vortexdb_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
+# Static Library (Full Engine + C11 ABI)
+add_library(vortexdb STATIC src/c_api.cpp)
+set_target_properties(vortexdb PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(vortexdb PUBLIC vortexdb_core)
 if(MSVC)
     target_compile_options(vortexdb PRIVATE /W4 /permissive- /utf-8)
 else()
     target_compile_options(vortexdb PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# Shared C-ABI Library for Foreign Language Bindings (Python ctypes, Rust, Go, C#)
+add_library(vortexdb_shared SHARED src/c_api.cpp)
+target_compile_definitions(vortexdb_shared PRIVATE VORTEX_BUILD_SHARED)
+target_link_libraries(vortexdb_shared PRIVATE vortexdb_core)
+set_target_properties(vortexdb_shared PROPERTIES
+    OUTPUT_NAME "vortexdb_c"
+    VERSION ${PROJECT_VERSION}
+    SOVERSION 1
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+)
+if(MSVC)
+    target_compile_options(vortexdb_shared PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(vortexdb_shared PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # Test Suite
@@ -362,3 +388,14 @@ else()
     target_compile_options(test_fault_injection PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME FaultInjectionTest COMMAND test_fault_injection)
+
+# 29. Zero-Dependency Python C-FFI Bindings Test Suite (Day 29)
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME PythonCffiBindingsTest
+        COMMAND ${Python3_EXECUTABLE} -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/python/tests" -v
+    )
+    set_tests_properties(PythonCffiBindingsTest PROPERTIES
+        ENVIRONMENT "VORTEXDB_LIB_PATH=$<TARGET_FILE:vortexdb_shared>;PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python"
+    )
+endif()

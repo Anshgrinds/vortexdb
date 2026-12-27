@@ -106,8 +106,9 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
 - [ ] **Day 28: 1,000,000 Writes/Sec Benchmark Suite**
   - Multi-threaded stress harness measuring write throughput, p50/p95/p99 query latencies.
   - Flamegraph profiling and memory leak verification (Valgrind / ASan).
-- [ ] **Day 29: Python C-FFI Bindings (`vortexdb-py`) & Documentation**
-  - Zero-dependency ctypes/C-FFI Python package.
-  - Comprehensive API reference manuals and example guides.
+- [x] **Day 29: Python C-FFI Bindings (`vortexdb-py`) & Documentation**
+  - Built shared C11 ABI library target (`vortexdb_shared` → `vortexdb_c.dll` / `libvortexdb_c.so` / `libvortexdb_c.dylib`) backed by PIC `vortexdb_core` with clean symbol visibility (`VORTEX_BUILD_SHARED`).
+  - Zero-dependency PEP 621 `vortexdb-py` package (`python/vortexdb/`) built strictly on stdlib `ctypes` covering all 61 C11 ABI functions, 13 byte-aligned C structs, typed `VortexError` exception hierarchy, RAII context managers (`VortexDB`, `WriteBatch`, `ScanIterator`, `Transaction`, `Savepoint`, `Snapshot`), and 29th CTest target (`PythonCffiBindingsTest`).
+  - Comprehensive reference manuals (`docs/API_REFERENCE_PYTHON.md`, `docs/API_REFERENCE_C_CPP.md`, `docs/EXAMPLES_GUIDE.md`) and runnable Python examples (`python/examples/`).
 - [ ] **Day 30: Production v1.0.0 Release**
   - Tagged GitHub Release, pre-built binary distributions, and 30-day retrospective report.

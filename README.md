@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![C++: 20](https://img.shields.io/badge/C%2B%2B-20-purple.svg)](https://en.cppreference.com/w/cpp/20)
 [![Zero External Dependencies](https://img.shields.io/badge/dependencies-0%20external-brightgreen.svg)](CMakeLists.txt)
-[![30-Day Project](https://img.shields.io/badge/challenge-Day%2027%20%2F%2030-orange.svg)](ROADMAP.md)
+[![30-Day Project](https://img.shields.io/badge/challenge-Day%2029%20%2F%2030-orange.svg)](ROADMAP.md)
 
 ---
 
@@ -22,7 +22,15 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 - **SIMD Vector Search:** AVX2-accelerated Euclidean ($L2$), Cosine similarity, and Dot-Product distance computations.
 - **Hierarchical Navigable Small World (HNSW) Index:** Multi-layer approximate nearest neighbor graph traversal for sub-millisecond top-$k$ recall.
 - **Hybrid Time-Vector Planner:** Unified queries filtering telemetry metrics over temporal windows correlated with vector similarity signatures.
-- **Zero External Dependencies:** Built strictly on standard C++20 and native OS memory mapping (`mmap` / `MapViewOfFile`).
+- **Zero External Dependencies:** Built strictly on standard C++20, native OS memory mapping (`mmap` / `MapViewOfFile`), stable C11 ABI (`vortexdb_c`), and zero-dependency Python `ctypes` bindings (`vortexdb-py`).
+
+---
+
+## 📚 Documentation & Bindings
+
+- **Python Bindings (`vortexdb-py`):** [python/README.md](python/README.md) · [Python API Reference](docs/API_REFERENCE_PYTHON.md)
+- **C11 ABI & C++20 Embedded API:** [C & C++20 API Reference](docs/API_REFERENCE_C_CPP.md)
+- **Examples & Deployment Cookbooks:** [Examples Guide](docs/EXAMPLES_GUIDE.md) · [python/examples/](python/examples/)
 
 ---
 
@@ -30,7 +38,7 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 
 ![VortexDB C++20 Architecture and Vector Quantization Footprint](docs/architecture.svg)
 
-> All **28 CTest suites** pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds.
+> All **29 CTest suites** (28 C++20/C11 native suites + Python C-FFI bindings suite) pass across **Windows (MSVC), Ubuntu (GCC), and macOS (Apple Clang)** in both `Release` and `Debug` CI builds.
 
 ---
 

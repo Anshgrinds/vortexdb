@@ -340,6 +340,16 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
+echo [INFO] Compiling vortexdb_c.dll (Shared C11 ABI for Python C-FFI)...
+cl.exe /std:c++20 /O2 /W4 /EHsc /utf-8 /LD /DVORTEX_BUILD_SHARED /Iinclude ^
+    %CORE_SRCS% %WIN_LIBS% ^
+    /Fe:bin\vortexdb_c.dll /Fo:bin\
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] vortexdb_c.dll compilation failed!
+    exit /b %ERRORLEVEL%
+)
+
 echo =======================================================
 echo  Running VortexDB Test Suite
 echo =======================================================
@@ -532,10 +542,19 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b %ERRORLEVEL%
 )
 
-echo [TEST 28/28] Fault-Injection ^& Disaster Recovery Test:
+echo [TEST 28/29] Fault-Injection ^& Disaster Recovery Test:
 bin\test_fault_injection.exe
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] test_fault_injection execution failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo [TEST 29/29] Python C-FFI Bindings (vortexdb-py) Test:
+set "VORTEXDB_LIB_PATH=%CD%\bin\vortexdb_c.dll"
+set "PYTHONPATH=%CD%\python"
+python -m unittest discover -s python\tests -v
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Python C-FFI bindings test execution failed!
     exit /b %ERRORLEVEL%
 )
 
