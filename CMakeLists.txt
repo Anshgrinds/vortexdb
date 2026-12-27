@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(vortexdb VERSION 0.29.0 LANGUAGES C CXX)
+project(vortexdb VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)

@@ -52,7 +52,7 @@ from .types import (
     VectorPrecision,
 )
 
-__version__ = "0.29.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "__version__",

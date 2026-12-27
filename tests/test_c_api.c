@@ -56,9 +56,9 @@ static void test_c_version_abi_and_error_diagnostics(void) {
     vortex_status_t st;
 
     C_CHECK(vortex_abi_version() == VORTEX_C_ABI_VERSION);
-    C_CHECK(strcmp(vortex_version_string(), "0.29.0") == 0);
+    C_CHECK(strcmp(vortex_version_string(), "1.0.0") == 0);
     vortex_version_numbers(&major, &minor, &patch);
-    C_CHECK(major == 0 && minor == 29 && patch == 0);
+    C_CHECK(major == 1 && minor == 0 && patch == 0);
     C_CHECK(strcmp(vortex_status_name(VORTEX_OK), "OK") == 0);
     C_CHECK(strcmp(vortex_status_name(VORTEX_ERR_CONFLICT), "Conflict") == 0);
 

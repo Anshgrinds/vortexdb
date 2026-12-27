@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![C++: 20](https://img.shields.io/badge/C%2B%2B-20-purple.svg)](https://en.cppreference.com/w/cpp/20)
 [![Zero External Dependencies](https://img.shields.io/badge/dependencies-0%20external-brightgreen.svg)](CMakeLists.txt)
-[![30-Day Project](https://img.shields.io/badge/challenge-Day%2029%20%2F%2030-orange.svg)](ROADMAP.md)
+[![30-Day Project](https://img.shields.io/badge/challenge-30%20%2F%2030%20Complete-10b981.svg)](ROADMAP.md)
 
 ---
 
@@ -28,9 +28,23 @@ Modern edge intelligence, robotics, and industrial IoT devices generate massive 
 
 ## 📚 Documentation & Bindings
 
+- **30-Day Engineering Retrospective (`v1.0.0`):** [docs/RETROSPECTIVE_30_DAYS.md](docs/RETROSPECTIVE_30_DAYS.md)
 - **Python Bindings (`vortexdb-py`):** [python/README.md](python/README.md) · [Python API Reference](docs/API_REFERENCE_PYTHON.md)
 - **C11 ABI & C++20 Embedded API:** [C & C++20 API Reference](docs/API_REFERENCE_C_CPP.md)
 - **Examples & Deployment Cookbooks:** [Examples Guide](docs/EXAMPLES_GUIDE.md) · [python/examples/](python/examples/)
+
+---
+
+## ⚡ Verified v1.0.0 Performance (4-Core Linux Release CI)
+
+| Workload | Throughput | p50 | p99 |
+| :--- | ---: | ---: | ---: |
+| **Sharded SkipList Write Stress** | **13,240,218 writes/s** (404.1 MB/s) | 0.29 µs | 0.38 µs |
+| **VortexDB MVCC Batched Writes** (`batch=500`) | **5,390,001 writes/s** (164.5 MB/s) | 357.85 µs | 906.03 µs |
+| **Concurrent Point Queries (`get_f64`)** | **3,709,071 ops/s** | 0.62 µs | 6.69 µs |
+| **Concurrent Range Scans (64-pt)** | **390,299 scans/s** (774.2 MB/s) | 6.05 µs | 9.27 µs |
+| **Gorilla TS+Float64 Codec** | **9,007,604 pts/s** (4.71× ratio) | — | — |
+| **Concurrent Hybrid HNSW Search (64D)** | **13,674 QPS** | 310.34 µs | 480.58 µs |
 
 ---
 

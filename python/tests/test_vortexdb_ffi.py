@@ -46,8 +46,8 @@ class TestVortexDbPythonFfi(unittest.TestCase):
 
     def test_01_version_abi_and_error_diagnostics(self) -> None:
         self.assertEqual(abi_version(), 1)
-        self.assertEqual(version(), "0.29.0")
-        self.assertEqual(version_tuple(), (0, 29, 0))
+        self.assertEqual(version(), "1.0.0")
+        self.assertEqual(version_tuple(), (1, 0, 0))
 
         with VortexDB.open_in_memory() as db:
             with self.assertRaises(VortexNotFoundError):

@@ -49,8 +49,8 @@ extern "C" {
  * ============================================================================ */
 
 #define VORTEX_C_ABI_VERSION 1u
-#define VORTEX_C_VERSION_MAJOR 0
-#define VORTEX_C_VERSION_MINOR 29
+#define VORTEX_C_VERSION_MAJOR 1
+#define VORTEX_C_VERSION_MINOR 0
 #define VORTEX_C_VERSION_PATCH 0
 
 #define VORTEX_SNAPSHOT_LATEST UINT64_MAX

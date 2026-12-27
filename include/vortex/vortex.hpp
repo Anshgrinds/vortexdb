@@ -40,9 +40,9 @@
 
 namespace vortex {
 
-inline constexpr const char* VORTEX_VERSION = "0.29.0";
-inline constexpr int VORTEX_VERSION_MAJOR = 0;
-inline constexpr int VORTEX_VERSION_MINOR = 29;
+inline constexpr const char* VORTEX_VERSION = "1.0.0";
+inline constexpr int VORTEX_VERSION_MAJOR = 1;
+inline constexpr int VORTEX_VERSION_MINOR = 0;
 inline constexpr int VORTEX_VERSION_PATCH = 0;
 
 } // namespace vortex

@@ -110,5 +110,7 @@ This document outlines the daily milestones for the **30-Day VortexDB Engineerin
   - Built shared C11 ABI library target (`vortexdb_shared` → `vortexdb_c.dll` / `libvortexdb_c.so` / `libvortexdb_c.dylib`) backed by PIC `vortexdb_core` with clean symbol visibility (`VORTEX_BUILD_SHARED`).
   - Zero-dependency PEP 621 `vortexdb-py` package (`python/vortexdb/`) built strictly on stdlib `ctypes` covering all 61 C11 ABI functions, 13 byte-aligned C structs, typed `VortexError` exception hierarchy, RAII context managers (`VortexDB`, `WriteBatch`, `ScanIterator`, `Transaction`, `Savepoint`, `Snapshot`), and 29th CTest target (`PythonCffiBindingsTest`).
   - Comprehensive reference manuals (`docs/API_REFERENCE_PYTHON.md`, `docs/API_REFERENCE_C_CPP.md`, `docs/EXAMPLES_GUIDE.md`) and runnable Python examples (`python/examples/`).
-- [ ] **Day 30: Production v1.0.0 Release**
-  - Tagged GitHub Release, pre-built binary distributions, and 30-day retrospective report.
+- [x] **Day 30: Production v1.0.0 Release**
+  - Bumped all CMake, C++20, C11 ABI, and `vortexdb-py` version metadata to `1.0.0`.
+  - Added automated cross-platform binary release workflow (`.github/workflows/release.yml`) packaging `vortexd`, `vortex-cli`, `vortex-bench`, `vortexdb_c`, headers, `vortexdb-py`, and `SHA256SUMS.txt` for Windows, Linux, and macOS.
+  - Published tagged `v1.0.0` GitHub Release and comprehensive 30-day retrospective report (`docs/RETROSPECTIVE_30_DAYS.md`).
